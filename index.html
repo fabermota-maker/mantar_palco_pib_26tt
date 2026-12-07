@@ -1373,9 +1373,14 @@ function stageDistances(o){                                      // metres from 
     fundo: freeDistance(cx, f.z1, y, 0, 1),
   };
 }
+// bells standing on their table are one line: the table, named "Mesa sinos (N sinos)", measured where the table stands
+function legendName(o){
+  if(!isSupport(o)) return o.userData.nome;
+  const n = bellsOn(o).length; return `Mesa sinos (${n} ${n === 1 ? 'sino' : 'sinos'})`;
+}
 function legendInstruments(){                                    // the instruments to number: alphabetical, then left to right on the image
-  return build.items.filter(o => o.parent && o.visible && cardOf(libOf(o)) === 'Instrumentos' && !isChoir(libOf(o)))
-    .sort((a, b) => abc(a.userData.nome, b.userData.nome) || (b.position.x - a.position.x));
+  return build.items.filter(o => o.parent && o.visible && !o.userData.sobre && cardOf(libOf(o)) === 'Instrumentos' && !isChoir(libOf(o)))
+    .sort((a, b) => abc(legendName(a), legendName(b)) || (b.position.x - a.position.x));
 }
 async function gerarPdf(asBlob = false){                     // asBlob: return the file instead of downloading it (tests)
   const btn = document.getElementById('pdfBtn'); if(btn.disabled) return;
@@ -1440,7 +1445,7 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
         const d = stageDistances(o), lvl = Math.abs(o.position.y - STAGE_FLOOR_Y) < 0.06 ? 'Palco' : 'Degrau';
         doc.setFont('helvetica', 'bold'); doc.setTextColor(226, 84, 31); doc.text(String(i + 1), colX[0], ty);
         doc.setFont('helvetica', 'normal'); doc.setTextColor(30);
-        [o.userData.nome, lvl, m(d.frente), m(d.esquerda), m(d.direita), m(d.fundo)].forEach((t, k) => doc.text(t, colX[k + 1], ty, { maxWidth: colX[k + 2] ? colX[k + 2] - colX[k + 1] - 3 : 40 }));
+        [legendName(o), lvl, m(d.frente), m(d.esquerda), m(d.direita), m(d.fundo)].forEach((t, k) => doc.text(t, colX[k + 1], ty, { maxWidth: colX[k + 2] ? colX[k + 2] - colX[k + 1] - 3 : 40 }));
         if(i % 2 === 0){ doc.setDrawColor(225); doc.line(M, ty + 1.6, M + IW, ty + 1.6); }
         ty += 5;
       });
