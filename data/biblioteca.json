@@ -4,7 +4,7 @@
     "nome": "Piano de cauda",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/piano.glb",
-    "origem": "INSTRUMENTS 3D/piano.blend (objeto \"piano\")",
+    "origem": "INSTRUMENTS 3D/02_INST/piano.blend (objeto \"piano\")",
     "medidas": {
       "largura": 1.806,
       "profundidade": 2.574,
@@ -22,7 +22,7 @@
     "nome": "Banqueta do piano",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/banqueta.glb",
-    "origem": "INSTRUMENTS 3D/piano.blend (objetos \"Cube\" e \"Cube.002\")",
+    "origem": "INSTRUMENTS 3D/02_INST/piano.blend (objetos \"Cube\" e \"Cube.002\")",
     "medidas": {
       "largura": 0.739,
       "profundidade": 0.461,
@@ -40,7 +40,7 @@
     "nome": "Bateria (conjunto)",
     "categoria": "Drum",
     "arquivo": "models/instrumentos/bateria.glb",
-    "origem": "INSTRUMENTS 3D/bateria/source/5bc0b1cd4a1b46ba31b99f7d7099427e.fbx + textures (PBR)",
+    "origem": "INSTRUMENTS 3D/02_INST/bateria/source/5bc0b1cd4a1b46ba31b99f7d7099427e.fbx + textures (PBR)",
     "medidas": {
       "largura": 2.5,
       "profundidade": 1.66,
@@ -59,7 +59,7 @@
     "nome": "Guitarra",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/guitarra.glb",
-    "origem": "INSTRUMENTS 3D/Guitarra/source/Guitar.zip (Guitar.fbx) + textures",
+    "origem": "INSTRUMENTS 3D/02_INST/Guitarra/source/Guitar.zip (Guitar.fbx) + textures",
     "medidas": {
       "largura": 0.307,
       "profundidade": 0.084,
@@ -78,7 +78,7 @@
     "nome": "Violão",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/violao.glb",
-    "origem": "INSTRUMENTS 3D/acoustic-guitar.zip (source/Guitar.fbx + textures PBR)",
+    "origem": "INSTRUMENTS 3D/02_INST/acoustic-guitar.zip (source/Guitar.fbx + textures PBR)",
     "medidas": {
       "largura": 0.4,
       "profundidade": 0.1,
@@ -96,7 +96,7 @@
     "nome": "Mesa de apoio dos sinos",
     "categoria": "Sinos",
     "arquivo": "models/instrumentos/mesa-sinos.glb",
-    "origem": "INSTRUMENTS 3D/mesa sinos.zip (source/Gaming Table.zip -> Gaming Table.fbx + textures)",
+    "origem": "INSTRUMENTS 3D/03_EQP_SOM/mesa sinos.zip (source/Gaming Table.zip -> Gaming Table.fbx + textures)",
     "medidas": {
       "largura": 1.2,
       "profundidade": 0.6,
@@ -115,7 +115,7 @@
     "nome": "Sino",
     "categoria": "Sinos",
     "arquivo": "models/instrumentos/sino.glb",
-    "origem": "INSTRUMENTS 3D/sino.blend (objetos BELL + Cylinder.002), reduzido de 624 mil para 6 mil triângulos",
+    "origem": "INSTRUMENTS 3D/02_INST/sino.blend (objetos BELL + Cylinder.002), reduzido de 624 mil para 6 mil triângulos",
     "medidas": {
       "largura": 0.09,
       "profundidade": 0.09,
@@ -135,7 +135,7 @@
     "nome": "Teclado eletrônico",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/teclado.glb",
-    "origem": "INSTRUMENTS 3D/teclado eletronico.zip → keyboard.blend (objetos \"Bottom\", \"Stand\", \"Pedal\")",
+    "origem": "INSTRUMENTS 3D/02_INST/teclado eletronico.zip → keyboard.blend (objetos \"Bottom\", \"Stand\", \"Pedal\")",
     "medidas": {
       "largura": 0.95,
       "profundidade": 0.393,
@@ -154,7 +154,7 @@
     "nome": "Caixa de retorno JBL JRX 200",
     "categoria": "Equip. fixos",
     "arquivo": "models/instrumentos/monitor-jbl-jrx200.glb",
-    "origem": "INSTRUMENTS 3D/JBL JRX 200 Floor Wedge Monitor.blend (objeto \"Wedge Empty\" e filhos)",
+    "origem": "INSTRUMENTS 3D/03_EQP_SOM/JBL JRX 200 Floor Wedge Monitor.blend (objeto \"Wedge Empty\" e filhos)",
     "medidas": {
       "largura": 0.525,
       "profundidade": 0.639,
@@ -173,7 +173,7 @@
     "nome": "Violino",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/violino.glb",
-    "origem": "INSTRUMENTS 3D/Violin.blend (coleção \"Violin\", 24 peças)",
+    "origem": "INSTRUMENTS 3D/02_INST/Violin.blend (coleção \"Violin\", 24 peças)",
     "medidas": {
       "largura": 0.207,
       "profundidade": 0.112,
@@ -192,7 +192,7 @@
     "nome": "Trompete",
     "categoria": "Metais",
     "arquivo": "models/instrumentos/trompete.glb",
-    "origem": "INSTRUMENTS 3D/trumpet-l-hibike-euphonium-series.zip (source/Trumpet.fbx + textures PBR)",
+    "origem": "INSTRUMENTS 3D/02_INST/trumpet-l-hibike-euphonium-series.zip (source/Trumpet.fbx + textures PBR)",
     "medidas": {
       "largura": 0.48,
       "profundidade": 0.105,
@@ -211,7 +211,7 @@
     "nome": "Pedestal de microfone",
     "categoria": "Equip. fixos",
     "arquivo": "models/instrumentos/pedestal-microfone.glb",
-    "origem": "INSTRUMENTS 3D/Microphone Stand.zip → mic stand.blend (todas as peças, sem a câmera)",
+    "origem": "INSTRUMENTS 3D/03_EQP_SOM/Microphone Stand.zip → mic stand.blend (todas as peças, sem a câmera)",
     "medidas": {
       "largura": 0.456,
       "profundidade": 0.396,
@@ -230,7 +230,7 @@
     "nome": "Contrabaixo",
     "categoria": "Cordas",
     "arquivo": "models/instrumentos/contrabaixo.glb",
-    "origem": "INSTRUMENTS 3D/contrabass-l-hibike-euphonium-series.zip (source/Contrabass.fbx + textures PBR)",
+    "origem": "INSTRUMENTS 3D/02_INST/contrabass-l-hibike-euphonium-series.zip (source/Contrabass.fbx + textures PBR)",
     "medidas": {
       "largura": 0.692,
       "profundidade": 0.46,
@@ -249,7 +249,7 @@
     "nome": "Eufônio",
     "categoria": "Metais",
     "arquivo": "models/instrumentos/eufonio.glb",
-    "origem": "INSTRUMENTS 3D/euphonium-l-hibike-euphonium-series.zip (source/Euphonium.fbx + textures PBR)",
+    "origem": "INSTRUMENTS 3D/02_INST/euphonium-l-hibike-euphonium-series.zip (source/Euphonium.fbx + textures PBR)",
     "medidas": {
       "largura": 0.378,
       "profundidade": 0.259,
@@ -287,7 +287,7 @@
     "nome": "Câmera com tripé",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/camera-tripe.glb",
-    "origem": "INSTRUMENTS 3D/camera tripe multycam-n-tripod.zip → source/multycam  n tripod.zip → multycam  n tripod.obj (SketchUp, unidade metros)",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/camera tripe multycam-n-tripod.zip → source/multycam  n tripod.zip → multycam  n tripod.obj (SketchUp, unidade metros)",
     "medidas": {
       "largura": 0.731,
       "profundidade": 0.99,
@@ -306,7 +306,7 @@
     "nome": "Grua com dolly",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/grua-dolly.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#2\"",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#2\"",
     "medidas": {
       "largura": 1.408,
       "profundidade": 9.962,
@@ -331,7 +331,7 @@
     "nome": "Grua com tripé",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/grua-tripe.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#3\"",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#3\"",
     "medidas": {
       "largura": 1.215,
       "profundidade": 9.962,
@@ -356,7 +356,7 @@
     "nome": "Steadicam no suporte",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/steadicam-suporte.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#5\"",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#5\"",
     "medidas": {
       "largura": 0.563,
       "profundidade": 1.09,
@@ -375,7 +375,7 @@
     "nome": "Câmera em dolly",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/camera-dolly.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#6\"",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#6\"",
     "medidas": {
       "largura": 1.408,
       "profundidade": 0.768,
@@ -394,7 +394,7 @@
     "nome": "Câmera fixa com tripé",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/camera-fixa-tripe.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"FIXED CAMERA\"",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/grua e cameras 3d.skp → grupo \"FIXED CAMERA\"",
     "medidas": {
       "largura": 1.075,
       "profundidade": 1.01,
@@ -413,7 +413,7 @@
     "nome": "Painel kroma (surdos)",
     "categoria": "Equip. Film fixos",
     "arquivo": "models/instrumentos/painel-kroma-surdos.glb",
-    "origem": "INSTRUMENTS 3D/01 EQP FILM/kroma surdos tripod-banner.zip (Xbanner.fbx)",
+    "origem": "INSTRUMENTS 3D/01_EQP FILM/kroma surdos tripod-banner.zip (Xbanner.fbx)",
     "medidas": {
       "largura": 1.05,
       "profundidade": 0.69,
@@ -426,5 +426,62 @@
     },
     "frente": 0,
     "observacao": "Painel em X sobre tripés. Medida do arquivo FBX (metros): 3,11 m de largura, 2,04 m de profundidade (tripés) e 6,2 m de altura; o painel em si tem 3,11 × 4,00 m. A cor é a do arquivo (cinza)."
+  },
+  {
+    "id": "saxofone",
+    "nome": "Saxofone",
+    "categoria": "Metais",
+    "arquivo": "models/instrumentos/saxofone.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/saxophone.zip (source/Saxophone.fbx + textures)",
+    "medidas": {
+      "largura": 0.397,
+      "profundidade": 0.443,
+      "altura": 1.177
+    },
+    "frente": 0,
+    "observacao": "Saxofone no suporte de chão. Medida do arquivo FBX (metros): 1,18 m de altura com o suporte. O arquivo veio deitado; foi posto em pé (suporte embaixo). Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.397,
+      "profundidade": 0.443,
+      "altura": 1.177
+    }
+  },
+  {
+    "id": "amplificador-marshall",
+    "nome": "Amplificador Marshall (combo)",
+    "categoria": "Equip. fixos",
+    "arquivo": "models/instrumentos/amplificador-marshall.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/caixa de som marshall-amp-combo.zip (source/*.blend + textures)",
+    "medidas": {
+      "largura": 0.488,
+      "profundidade": 0.246,
+      "altura": 0.447
+    },
+    "frente": 0,
+    "observacao": "Amplificador combo de guitarra. Medida do .blend (metros): 0,49 × 0,25 × 0,45 m. A grade fica na frente. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.488,
+      "profundidade": 0.246,
+      "altura": 0.447
+    }
+  },
+  {
+    "id": "microfone-pedestal-gart230",
+    "nome": "Microfone com pedestal reto",
+    "categoria": "Equip. fixos",
+    "arquivo": "models/instrumentos/microfone-pedestal-gart230.glb",
+    "origem": "INSTRUMENTS 3D/03_EQP_SOM/mic stand gart230-microphone.zip (source/Microphone.fbx + textures)",
+    "medidas": {
+      "largura": 0.141,
+      "profundidade": 0.261,
+      "altura": 0.426
+    },
+    "medidasOriginais": {
+      "largura": 0.141,
+      "profundidade": 0.261,
+      "altura": 0.426
+    },
+    "frente": 0,
+    "observacao": "Pedestal reto com microfone. Medida do arquivo FBX: 0,43 m de altura — pequena demais para um pedestal real; aguardando a medida correta (ajuste no lápis ✎). Sem licença informada."
   }
 ]
