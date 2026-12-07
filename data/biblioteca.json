@@ -1,0 +1,430 @@
+[
+  {
+    "id": "piano-de-cauda",
+    "nome": "Piano de cauda",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/piano.glb",
+    "origem": "INSTRUMENTS 3D/piano.blend (objeto \"piano\")",
+    "medidas": {
+      "largura": 1.806,
+      "profundidade": 2.574,
+      "altura": 2.299
+    },
+    "medidasOriginais": {
+      "largura": 1.806,
+      "profundidade": 2.574,
+      "altura": 2.299
+    },
+    "frente": 90
+  },
+  {
+    "id": "banqueta-piano",
+    "nome": "Banqueta do piano",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/banqueta.glb",
+    "origem": "INSTRUMENTS 3D/piano.blend (objetos \"Cube\" e \"Cube.002\")",
+    "medidas": {
+      "largura": 0.739,
+      "profundidade": 0.461,
+      "altura": 0.569
+    },
+    "medidasOriginais": {
+      "largura": 0.739,
+      "profundidade": 0.461,
+      "altura": 0.569
+    },
+    "frente": 90
+  },
+  {
+    "id": "bateria",
+    "nome": "Bateria (conjunto)",
+    "categoria": "Drum",
+    "arquivo": "models/instrumentos/bateria.glb",
+    "origem": "INSTRUMENTS 3D/bateria/source/5bc0b1cd4a1b46ba31b99f7d7099427e.fbx + textures (PBR)",
+    "medidas": {
+      "largura": 2.5,
+      "profundidade": 1.66,
+      "altura": 1.59
+    },
+    "observacao": "Medidas ajustadas pelo usuário no \"Montar palco\" (L 2,50 · A 1,59 · P 1,66 m). O FBX original vinha com 0,93 × 0,62 × 0,59 m.",
+    "medidasOriginais": {
+      "largura": 0.925,
+      "profundidade": 0.623,
+      "altura": 0.593
+    },
+    "frente": 0
+  },
+  {
+    "id": "guitarra",
+    "nome": "Guitarra",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/guitarra.glb",
+    "origem": "INSTRUMENTS 3D/Guitarra/source/Guitar.zip (Guitar.fbx) + textures",
+    "medidas": {
+      "largura": 0.307,
+      "profundidade": 0.084,
+      "altura": 0.943
+    },
+    "observacao": "O FBX está em decímetros (9,43 de altura); convertido para metros (÷10). Em pé, como num suporte.",
+    "medidasOriginais": {
+      "largura": 0.307,
+      "profundidade": 0.084,
+      "altura": 0.943
+    },
+    "frente": 0
+  },
+  {
+    "id": "violao",
+    "nome": "Violão",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/violao.glb",
+    "origem": "INSTRUMENTS 3D/acoustic-guitar.zip (source/Guitar.fbx + textures PBR)",
+    "medidas": {
+      "largura": 0.4,
+      "profundidade": 0.1,
+      "altura": 1.04
+    },
+    "medidasOriginais": {
+      "largura": 0.398,
+      "profundidade": 0.099,
+      "altura": 1.04
+    },
+    "frente": 0
+  },
+  {
+    "id": "mesa-sinos",
+    "nome": "Mesa de apoio dos sinos",
+    "categoria": "Sinos",
+    "arquivo": "models/instrumentos/mesa-sinos.glb",
+    "origem": "INSTRUMENTS 3D/mesa sinos.zip (source/Gaming Table.zip -> Gaming Table.fbx + textures)",
+    "medidas": {
+      "largura": 1.2,
+      "profundidade": 0.6,
+      "altura": 0.77
+    },
+    "medidasOriginais": {
+      "largura": 1.2,
+      "profundidade": 0.604,
+      "altura": 0.77
+    },
+    "frente": 0,
+    "apoio": true
+  },
+  {
+    "id": "sino",
+    "nome": "Sino",
+    "categoria": "Sinos",
+    "arquivo": "models/instrumentos/sino.glb",
+    "origem": "INSTRUMENTS 3D/sino.blend (objetos BELL + Cylinder.002), reduzido de 624 mil para 6 mil triângulos",
+    "medidas": {
+      "largura": 0.09,
+      "profundidade": 0.09,
+      "altura": 0.16
+    },
+    "medidasOriginais": {
+      "largura": 0.39,
+      "profundidade": 0.39,
+      "altura": 0.732
+    },
+    "frente": 0,
+    "precisaApoio": "mesa-sinos",
+    "observacao": "Medida provisória: o .blend vinha com 3,9 × 3,9 × 7,3 (unidade errada); dividido por 10. Confirmar a medida real do sino."
+  },
+  {
+    "id": "teclado",
+    "nome": "Teclado eletrônico",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/teclado.glb",
+    "origem": "INSTRUMENTS 3D/teclado eletronico.zip → keyboard.blend (objetos \"Bottom\", \"Stand\", \"Pedal\")",
+    "medidas": {
+      "largura": 0.95,
+      "profundidade": 0.393,
+      "altura": 0.798
+    },
+    "medidasOriginais": {
+      "largura": 0.95,
+      "profundidade": 0.393,
+      "altura": 0.798
+    },
+    "frente": 180,
+    "observacao": "O .blend não tinha unidade real; a escala saiu das teclas (35 teclas brancas de 23,5 mm). Licença CC-BY 3.0, Blend Swap #87121 \"Electric Keyboard\" (blendswap.com/blends/view/87121): exige crédito ao autor se a LP for publicada."
+  },
+  {
+    "id": "monitor-jbl-jrx200",
+    "nome": "Caixa de retorno JBL JRX 200",
+    "categoria": "Equip. fixos",
+    "arquivo": "models/instrumentos/monitor-jbl-jrx200.glb",
+    "origem": "INSTRUMENTS 3D/JBL JRX 200 Floor Wedge Monitor.blend (objeto \"Wedge Empty\" e filhos)",
+    "medidas": {
+      "largura": 0.525,
+      "profundidade": 0.639,
+      "altura": 0.381
+    },
+    "medidasOriginais": {
+      "largura": 0.525,
+      "profundidade": 0.639,
+      "altura": 0.381
+    },
+    "frente": 180,
+    "observacao": "Monitor de chão (wedge): a grade fica virada para o músico, de costas para a plateia. Medida lida do .blend; reduzido de 201 mil para 56 mil triângulos."
+  },
+  {
+    "id": "violino",
+    "nome": "Violino",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/violino.glb",
+    "origem": "INSTRUMENTS 3D/Violin.blend (coleção \"Violin\", 24 peças)",
+    "medidas": {
+      "largura": 0.207,
+      "profundidade": 0.112,
+      "altura": 0.59
+    },
+    "medidasOriginais": {
+      "largura": 0.207,
+      "profundidade": 0.112,
+      "altura": 0.59
+    },
+    "frente": 0,
+    "observacao": "Medida lida do .blend (unidade em metros): 59 cm de comprimento, tamanho de um violino 4/4. Reduzido de 670 mil para 31 mil triângulos."
+  },
+  {
+    "id": "trompete",
+    "nome": "Trompete",
+    "categoria": "Metais",
+    "arquivo": "models/instrumentos/trompete.glb",
+    "origem": "INSTRUMENTS 3D/trumpet-l-hibike-euphonium-series.zip (source/Trumpet.fbx + textures PBR)",
+    "medidas": {
+      "largura": 0.48,
+      "profundidade": 0.105,
+      "altura": 0.15
+    },
+    "medidasOriginais": {
+      "largura": 0.48,
+      "profundidade": 0.105,
+      "altura": 0.15
+    },
+    "frente": 0,
+    "observacao": "O FBX vinha 10× maior (4,8 m) e sem as texturas ligadas. Escala 1/10 deixa 48 cm de comprimento, o de um trompete padrão; texturas religadas a partir da pasta textures."
+  },
+  {
+    "id": "pedestal-microfone",
+    "nome": "Pedestal de microfone",
+    "categoria": "Equip. fixos",
+    "arquivo": "models/instrumentos/pedestal-microfone.glb",
+    "origem": "INSTRUMENTS 3D/Microphone Stand.zip → mic stand.blend (todas as peças, sem a câmera)",
+    "medidas": {
+      "largura": 0.456,
+      "profundidade": 0.396,
+      "altura": 1.123
+    },
+    "medidasOriginais": {
+      "largura": 0.456,
+      "profundidade": 0.396,
+      "altura": 1.123
+    },
+    "frente": 0,
+    "observacao": "Medida pela escala de unidade do .blend (0,1): 1,12 m de altura com o braço. Licença CC-BY 3.0, Blend Swap #90751 \"Microphone Stand\": exige crédito ao autor se a LP for publicada. Reduzido de 314 mil para 30 mil triângulos."
+  },
+  {
+    "id": "contrabaixo",
+    "nome": "Contrabaixo",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/contrabaixo.glb",
+    "origem": "INSTRUMENTS 3D/contrabass-l-hibike-euphonium-series.zip (source/Contrabass.fbx + textures PBR)",
+    "medidas": {
+      "largura": 0.692,
+      "profundidade": 0.46,
+      "altura": 1.8
+    },
+    "medidasOriginais": {
+      "largura": 0.692,
+      "profundidade": 0.46,
+      "altura": 1.8
+    },
+    "frente": 0,
+    "observacao": "O FBX não tinha escala real (4,83 m de altura). Ajustado para 1,80 m, a altura padrão de um contrabaixo 3/4 (o tamanho mais comum); confirmar com o instrumento da igreja. Texturas religadas da pasta textures."
+  },
+  {
+    "id": "eufonio",
+    "nome": "Eufônio",
+    "categoria": "Metais",
+    "arquivo": "models/instrumentos/eufonio.glb",
+    "origem": "INSTRUMENTS 3D/euphonium-l-hibike-euphonium-series.zip (source/Euphonium.fbx + textures PBR)",
+    "medidas": {
+      "largura": 0.378,
+      "profundidade": 0.259,
+      "altura": 0.62
+    },
+    "medidasOriginais": {
+      "largura": 0.378,
+      "profundidade": 0.259,
+      "altura": 0.62
+    },
+    "frente": 0,
+    "observacao": "O FBX não tinha escala real (2,69 m de altura). Ajustado para 62 cm de altura, medida típica de um eufônio; confirmar com o instrumento da igreja. Reduzido de 114 mil para 28 mil triângulos; texturas religadas."
+  },
+  {
+    "id": "cadeira-coral",
+    "nome": "Cadeira (coral)",
+    "categoria": "Cadeiras coral",
+    "arquivo": "models/instrumentos/cadeira-coral.glb",
+    "origem": "Modelada no Blender a partir do desenho técnico e das fotos enviadas pelo usuário (model_src/cadeira/cadeira-coral.blend)",
+    "medidas": {
+      "largura": 0.44,
+      "profundidade": 0.54,
+      "altura": 0.88
+    },
+    "medidasOriginais": {
+      "largura": 0.44,
+      "profundidade": 0.54,
+      "altura": 0.88
+    },
+    "frente": 0,
+    "observacao": "Medidas do desenho: altura total 88 cm, assento a 46 cm do chão com 40 × 40 cm, encosto 35 cm de largura × 36 cm de altura, base 44 × 54 cm. Lidos das fotos (não estão no desenho): tubo ~2,2 cm, espuma do assento ~5 cm, encosto inclinado ~8°. Aço carbono com pintura epóxi preta e revestimento sintético preto."
+  },
+  {
+    "id": "camera-tripe",
+    "nome": "Câmera com tripé",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/camera-tripe.glb",
+    "origem": "INSTRUMENTS 3D/camera tripe multycam-n-tripod.zip → source/multycam  n tripod.zip → multycam  n tripod.obj (SketchUp, unidade metros)",
+    "medidas": {
+      "largura": 0.731,
+      "profundidade": 0.99,
+      "altura": 1.844
+    },
+    "medidasOriginais": {
+      "largura": 0.731,
+      "profundidade": 0.99,
+      "altura": 1.844
+    },
+    "frente": 0,
+    "observacao": "Câmera de cinema ARRI Alexa Plus com lente zoom Optimo e matte box, sobre tripé ENG. Medida do próprio arquivo (exportado do SketchUp em metros): 1,84 m de altura total. Sem licença informada no arquivo."
+  },
+  {
+    "id": "grua-dolly",
+    "nome": "Grua com dolly",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/grua-dolly.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#2\"",
+    "medidas": {
+      "largura": 1.408,
+      "profundidade": 9.962,
+      "altura": 5.173
+    },
+    "medidasOriginais": {
+      "largura": 1.408,
+      "profundidade": 9.962,
+      "altura": 5.173
+    },
+    "frente": 180,
+    "observacao": "Grua de câmera sobre dolly com rodas. Medida do SKP (metros): braço de 9,96 m, 5,17 m de altura na posição do modelo. A câmera fica na ponta do braço. Base no chão (do SKP): 1.41 × 1.48 m; o braço passa por cima.",
+    "base": {
+      "largura": 1.41,
+      "profundidade": 1.48,
+      "x": 0,
+      "z": 4.02
+    }
+  },
+  {
+    "id": "grua-tripe",
+    "nome": "Grua com tripé",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/grua-tripe.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#3\"",
+    "medidas": {
+      "largura": 1.215,
+      "profundidade": 9.962,
+      "altura": 5.293
+    },
+    "medidasOriginais": {
+      "largura": 1.215,
+      "profundidade": 9.962,
+      "altura": 5.293
+    },
+    "frente": 180,
+    "observacao": "Grua de câmera sobre tripé. Medida do SKP (metros): braço de 9,96 m, 5,29 m de altura na posição do modelo. A câmera fica na ponta do braço. Base no chão (do SKP): 1.02 × 1.01 m; o braço passa por cima.",
+    "base": {
+      "largura": 1.02,
+      "profundidade": 1.01,
+      "x": 0.1,
+      "z": 4.205
+    }
+  },
+  {
+    "id": "steadicam-suporte",
+    "nome": "Steadicam no suporte",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/steadicam-suporte.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#5\"",
+    "medidas": {
+      "largura": 0.563,
+      "profundidade": 1.09,
+      "altura": 1.325
+    },
+    "medidasOriginais": {
+      "largura": 0.563,
+      "profundidade": 1.09,
+      "altura": 1.325
+    },
+    "frente": 180,
+    "observacao": "Câmera com estabilizador (steadicam) apoiada no suporte de chão. Medida do SKP (metros)."
+  },
+  {
+    "id": "camera-dolly",
+    "nome": "Câmera em dolly",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/camera-dolly.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"Agrupar#6\"",
+    "medidas": {
+      "largura": 1.408,
+      "profundidade": 0.768,
+      "altura": 1.574
+    },
+    "medidasOriginais": {
+      "largura": 1.408,
+      "profundidade": 0.768,
+      "altura": 1.574
+    },
+    "frente": 180,
+    "observacao": "Câmera de cinema sobre dolly de pedestal com rodas. Medida do SKP (metros)."
+  },
+  {
+    "id": "camera-fixa-tripe",
+    "nome": "Câmera fixa com tripé",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/camera-fixa-tripe.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/grua e cameras 3d.skp → grupo \"FIXED CAMERA\"",
+    "medidas": {
+      "largura": 1.075,
+      "profundidade": 1.01,
+      "altura": 1.587
+    },
+    "medidasOriginais": {
+      "largura": 1.075,
+      "profundidade": 1.01,
+      "altura": 1.587
+    },
+    "frente": 180,
+    "observacao": "Câmera de cinema fixa sobre tripé (componente \"FIXED CAMERA\" do SKP). Medida do SKP (metros)."
+  },
+  {
+    "id": "painel-kroma-surdos",
+    "nome": "Painel kroma (surdos)",
+    "categoria": "Equip. Film fixos",
+    "arquivo": "models/instrumentos/painel-kroma-surdos.glb",
+    "origem": "INSTRUMENTS 3D/01 EQP FILM/kroma surdos tripod-banner.zip (Xbanner.fbx)",
+    "medidas": {
+      "largura": 1.05,
+      "profundidade": 0.69,
+      "altura": 2.1
+    },
+    "medidasOriginais": {
+      "largura": 3.109,
+      "profundidade": 2.044,
+      "altura": 6.215
+    },
+    "frente": 0,
+    "observacao": "Painel em X sobre tripés. Medida do arquivo FBX (metros): 3,11 m de largura, 2,04 m de profundidade (tripés) e 6,2 m de altura; o painel em si tem 3,11 × 4,00 m. A cor é a do arquivo (cinza)."
+  }
+]

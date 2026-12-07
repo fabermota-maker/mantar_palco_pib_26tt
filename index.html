@@ -1,0 +1,1818 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Templo PIB 2026 — Prévia 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#ebe6de;--ink:#161412;--mute:#6f6a63;--acc:#e2541f}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  html.lenis,html.lenis body{height:auto}
+  .lenis.lenis-smooth{scroll-behavior:auto!important}
+  #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+  html.can-orbit{cursor:grab} html.orbiting,html.orbiting *{cursor:grabbing!important;user-select:none}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:1}
+  header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px 32px;z-index:6;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  header b{font-weight:600}
+  header span{color:var(--mute)}
+  .sec{height:100vh;position:relative;z-index:2;display:flex;align-items:center;padding:0 6vw;pointer-events:none}
+  .sec.right{justify-content:flex-end}
+  .card{max-width:430px;pointer-events:auto;background:rgba(235,230,222,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:28px 30px;border-radius:3px}
+  .sec.hero .card{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;max-width:600px}
+  .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);display:flex;gap:12px;align-items:center}
+  .kicker b{color:var(--acc);font-weight:600}
+  .kicker:after{content:"";height:1px;width:48px;background:currentColor;opacity:.5}
+  h1,h2{font-family:'Instrument Serif',serif;font-weight:400;line-height:.95;margin:.28em 0 .32em;letter-spacing:-.01em}
+  h1{font-size:clamp(58px,9vw,148px)}
+  h2{font-size:clamp(44px,5.4vw,88px)}
+  h1 em,h2 em{color:var(--acc)}
+  p{font-size:16px;line-height:1.55;color:#3b3732;max-width:40ch;margin:0}
+  .note{margin-top:14px;font-size:12px;color:var(--mute)}
+  .hint{margin-top:34px;display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .hint i{display:block;width:1px;height:46px;background:#0003;position:relative;overflow:hidden}
+  .hint i:after{content:"";position:absolute;left:0;top:-50%;width:1px;height:50%;background:var(--ink);animation:drop 1.8s ease-in-out infinite}
+  @keyframes drop{to{top:100%}}
+  #hud{position:fixed;left:32px;right:32px;bottom:24px;z-index:6;display:flex;align-items:center;gap:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  #count{font-variant-numeric:tabular-nums;min-width:64px}
+  #bar{flex:1;height:1px;background:#0002;position:relative}
+  #bar i{position:absolute;left:0;top:0;height:1px;background:var(--ink);width:0}
+  #toggle{font:inherit;letter-spacing:inherit;text-transform:inherit;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:9px 16px;cursor:pointer}
+  #toggle.on{background:var(--acc)}
+  .dim{font:500 12px 'Inter Tight',sans-serif;background:#141210;color:#fff;padding:4px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003;letter-spacing:.02em}
+  .dim b{color:#ffb08a;font-weight:500;margin-right:6px}
+  #layers{position:fixed;right:32px;bottom:72px;z-index:6;background:rgba(235,230,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:10px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px #0001;font-size:12px}
+  #layers .layer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #layers small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  .eye{width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+  .eye.off{background:#cfc8bd;color:var(--ink)}
+  .eye svg{width:14px;height:14px}
+  @media (max-width:800px){ #layers{right:18px;bottom:60px} }
+  /* text cards of sections 01-05 hidden for now (remove the hide-cards class on the body tag to bring them back) */
+  body.hide-cards .sec:not(.hero) .card{display:none}
+  #povBadge{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:12px;background:#141210;color:#fff;font:500 13px 'Inter Tight',sans-serif;padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 6px 20px #0003}
+  #povBadge b{color:#ffb08a;font-weight:600}
+  #povBadge button{font:inherit;border:0;border-radius:999px;padding:6px 14px;background:var(--acc);color:#fff;cursor:pointer}
+  #seatTip{position:fixed;z-index:7;pointer-events:none;background:#141210;color:#fff;font:500 12px 'Inter Tight',sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(12px,-120%);opacity:0;transition:opacity .12s}
+  #seatTip b{color:#ffb08a;font-weight:600}
+  /* "Montar palco" mode */
+  #buildBtn{font:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
+  #buildBtn:hover{background:var(--ink);color:#fff}
+  body.building #buildBtn{background:var(--acc);border-color:var(--acc);color:#fff}
+  body.building main, body.building #count, body.building #bar, body.building #toggle{visibility:hidden}
+  #build{position:fixed;left:24px;top:72px;bottom:80px;width:300px;z-index:7;display:none;flex-direction:column;gap:12px;background:rgba(235,230,222,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:18px;box-shadow:0 10px 30px #0002;font-size:13px;text-transform:none;letter-spacing:normal}
+  body.building #build{display:flex}
+  #pdfBtn{position:fixed;right:32px;top:52px;z-index:7;display:none;font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;box-shadow:0 6px 20px #0002}
+  #pdfBtn:hover{background:var(--acc)}
+  #pdfBtn:disabled{opacity:.6;cursor:wait}
+  body.building #pdfBtn{display:block}
+  #build h3{font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;margin:0;line-height:1}
+  #build .bhint{color:var(--mute);font-size:12px;line-height:1.45}
+  #build small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  #lib{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:80px;padding-right:2px}
+  #lib .cat > small{display:block;margin-bottom:5px}
+  #lib .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #lib .item{position:relative;display:flex;flex-direction:column;gap:3px;background:#fff8;border:1px solid #0001;border-radius:10px;padding:4px 4px 5px;cursor:grab;user-select:none;min-width:0}
+  #lib .item:hover{border-color:var(--acc)}
+  #lib .item canvas{width:100%;aspect-ratio:4/3;height:auto;border-radius:7px;background:linear-gradient(#f4f0ea,#e4ddd2);cursor:ew-resize;display:block}
+  #lib .item b{font-size:10.5px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  #lib .item .edit{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;border:0;background:#fffc;color:var(--ink);font-size:11px;line-height:20px;padding:0;cursor:pointer;opacity:.35;transition:opacity .15s}
+  #lib .item:hover .edit,#lib .item .edit:focus{opacity:1}
+  #dimEdit{display:none;flex-direction:column;gap:8px;border:1px solid #0002;border-radius:10px;padding:10px;background:#fff9}
+  #dimEdit.open{display:flex}
+  #dimEdit .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #dimEdit label{display:flex;flex-direction:column;gap:2px;font-size:10px;letter-spacing:.12em;color:var(--mute)}
+  #dimEdit input[type=number]{width:100%;font:500 13px 'Inter Tight',sans-serif;border:1px solid #0002;border-radius:7px;padding:5px 6px;background:#fff}
+  #dimEdit .opts{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute)}
+  #build{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  #build.collapsed{transform:translateX(calc(-100% - 40px))}
+  #build .head{display:flex;align-items:center;justify-content:space-between;cursor:grab;touch-action:pan-y}
+  #build .head button{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--ink);padding:2px 6px}
+  #dragGhost{position:fixed;z-index:30;pointer-events:none;width:110px;border-radius:12px;background:#fffd;box-shadow:0 12px 30px #0003;padding:4px;transform:translate(-50%,-60%) scale(.9);opacity:0;transition:opacity .15s,transform .15s}
+  #dragGhost.on{opacity:1;transform:translate(-50%,-60%) scale(1)}
+  #dragGhost img{width:100%;display:block;border-radius:9px}
+  #dragGhost b{display:block;font:500 11px 'Inter Tight',sans-serif;text-align:center;padding:3px 0 1px}
+  html.dragging-item, html.dragging-item *{cursor:grabbing!important}
+  #build.returning{outline:2px dashed var(--acc);outline-offset:-7px}
+  #build.returning::after{content:'Solte para recolher';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:500 12px 'Inter Tight',sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;box-shadow:0 6px 18px #0003}
+  .mdim{font:500 11px 'Inter Tight',sans-serif;background:#d62a1a;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px #0003}
+  .mdim.item{background:#141210}
+  .mdim.stage{background:#e2541f}
+  #measureBtn.on{background:#d62a1a;color:#fff;border-color:#d62a1a}
+  #buildTabs{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;gap:6px;transition:left .35s cubic-bezier(.2,.8,.2,1)}
+  body.building #buildTabs{display:flex}
+  body.building #build:not(.collapsed) ~ #buildTabs{left:324px}   /* flush with the card: left 24 + width 300 (border-box) */
+  #buildTabs button{writing-mode:vertical-rl;background:var(--ink);color:#fff;border:0;border-radius:0 10px 10px 0;padding:14px 8px;font:500 11px 'Inter Tight',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;opacity:.55}
+  #buildTabs button.on{opacity:1;background:var(--acc)}
+  body.building #build.collapsed ~ #buildTabs button{opacity:1;background:var(--ink)}
+  #buildTabs button:hover{opacity:1}
+  #build .libSearch{display:flex;align-items:center;gap:6px;background:#fff9;border:1px solid #0002;border-radius:999px;padding:6px 12px;margin-top:-6px}
+  #build .libSearch:focus-within{border-color:var(--acc)}
+  #build .libSearch span{color:var(--mute);font-size:15px;line-height:1}
+  #build .libSearch input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--ink);outline:none}
+  #lib .item.off, #lib .cat.off{display:none}
+  #lib .empty{color:var(--mute);font-size:12px;line-height:1.5;border:1px dashed #0003;border-radius:10px;padding:14px}
+  #sel{border-top:1px solid #0002;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  #sel .row{display:flex;gap:6px;flex-wrap:wrap}
+  #build button.b{font:500 12px 'Inter Tight',sans-serif;border:0;border-radius:999px;padding:7px 12px;background:var(--ink);color:#fff;cursor:pointer}
+  #build button.b.alt{background:transparent;color:var(--ink);border:1px solid #0003}
+  #build button.b:disabled{opacity:.35;cursor:default}
+  #coroBox{position:fixed;z-index:9;width:250px;display:none;flex-direction:column;gap:9px;background:rgba(245,241,235,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;padding:14px;box-shadow:0 10px 30px #0003;font-size:12.5px;text-transform:none;letter-spacing:normal}
+  body.building #coroBox.open{display:flex}
+  #coroBox h4{margin:0;font-size:13px;font-weight:600}
+  #coroBox label{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  #coroBox input{font:500 15px 'Inter Tight',sans-serif;border:1px solid #0002;border-radius:8px;padding:6px 8px;background:#fff;width:100%;box-sizing:border-box}
+  #coroBox .bhint{color:var(--mute);font-size:11.5px;line-height:1.45}
+  #coroBox .row{display:flex;gap:6px}
+  #coroBox button{font:500 12px 'Inter Tight',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:var(--ink);color:#fff;cursor:pointer}
+  #coroBox button.alt{background:transparent;color:var(--ink);border:1px solid #0003}
+  #coroBox button:disabled{opacity:.5;cursor:wait}
+  @media (max-width:800px){ #build{left:10px;right:10px;width:auto;top:auto;bottom:70px;max-height:45vh} }
+  #loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);transition:opacity .9s ease}
+  #loader.hide{opacity:0;pointer-events:none}
+  @media (max-width:800px){
+    header{padding:16px 18px}
+    header span{display:none}
+    .sec,.sec.right{align-items:flex-end;justify-content:center;padding:0 4vw 14vh}
+    .card{max-width:none;width:100%;padding:20px 22px}
+    p{font-size:15px}
+    #hud{left:18px;right:18px;bottom:16px}
+  }
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "postprocessing":"./lib/postprocessing-stub.js"
+}}
+</script>
+</head>
+<body class="hide-cards">
+<div id="loader">Carregando templo… <span id="pct"></span></div>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="seatTip"></div>
+<aside id="build" aria-label="Montar palco" data-lenis-prevent>
+  <div class="head" id="buildHead" title="Deslize para a esquerda para minimizar"><h3>Montar palco</h3><button type="button" id="collapseBuild" title="Minimizar" aria-label="Minimizar">‹</button></div>
+  <div class="bhint">Arraste com o mouse para girar · roda do mouse para zoom · arraste um item da biblioteca até o palco. Os itens só ficam dentro dos limites do palco.</div>
+  <small id="libTitle">Instrumentos</small>
+  <label class="libSearch"><span aria-hidden="true">⌕</span><input id="libSearch" type="search" placeholder="Pesquisar instrumento ou equipamento" aria-label="Pesquisar instrumento ou equipamento" autocomplete="off"></label>
+  <div id="lib"></div>
+  <div id="dimEdit" aria-label="Editar medidas">
+    <div class="bhint" id="dimName"></div>
+    <div class="fields">
+      <label title="Largura">L (m)<input type="number" id="dimW" step="0.01" min="0.05"></label>
+      <label title="Altura">A (m)<input type="number" id="dimH" step="0.01" min="0.05"></label>
+      <label title="Profundidade">P (m)<input type="number" id="dimD" step="0.01" min="0.05"></label>
+    </div>
+    <div class="opts"><label style="flex-direction:row;align-items:center;gap:5px;letter-spacing:0"><input type="checkbox" id="dimLock" checked> manter proporção</label><button class="b alt" id="dimReset" type="button">Original</button></div>
+    <div class="row"><button class="b" id="dimApply" type="button">Aplicar</button><button class="b alt" id="dimClose" type="button">Fechar</button></div>
+  </div>
+  <div id="sel">
+    <small>Selecionado</small>
+    <div id="selName" class="bhint">Nenhum item selecionado</div>
+    <div class="row">
+      <button class="b" id="rotL" type="button" disabled>⟲ 15°</button>
+      <button class="b" id="rotR" type="button" disabled>⟳ 15°</button>
+      <button class="b" id="rot90" type="button" disabled>⟳ 90°</button>
+      <button class="b alt" id="del" type="button" disabled>Remover</button>
+    </div>
+    <div class="row"><button class="b alt" id="measureBtn" type="button" title="Mostra as medidas do palco, de cada instrumento e o espaço livre em volta">Medidas palco</button></div>
+    <div class="row"><button class="b alt" id="clearAll" type="button">Limpar palco</button><button class="b" id="exitBuild" type="button">Voltar ao percurso</button></div>
+  </div>
+</aside>
+<div id="coroBox" role="dialog" aria-label="Cadeiras do coral">
+  <h4>Cadeiras do coral</h4>
+  <label>Quantidade de pessoas no coral<input type="number" id="coroN" min="0" step="1" inputmode="numeric"></label>
+  <div class="bhint" id="coroHint">Calculando o espaço nos degraus…</div>
+  <div class="row"><button type="button" id="coroApply">Aplicar</button><button type="button" class="alt" id="coroClear" title="Tira do palco todas as cadeiras do coral">Limpar</button></div>
+  <div class="bhint">As cadeiras entram primeiro no setor central (1º), depois nos 2º e por fim nos 3º, deixando um corredor entre os setores. Depois é só arrastar cada uma para onde quiser (degraus ou palco).</div>
+</div>
+<div id="dragGhost"><img alt=""><b></b></div>
+<div id="buildTabs" role="tablist" aria-label="Cards da biblioteca"></div>
+<div id="povBadge"><span></span><button type="button">Sair</button></div>
+
+<header><b>PIB — Templo 2026</b><span>Modelo do projeto · escala real 1:1</span></header>
+
+<main>
+  <section class="sec hero">
+    <div class="card">
+      <div class="kicker"><b>00</b> Templo PIB 2026</div>
+      <h1>Um templo<br><em>em escala real</em></h1>
+      <p>O modelo 3D do projeto, no navegador. Role a página para entrar no templo: as medidas exibidas são tiradas do próprio modelo.</p>
+      <div class="hint"><i></i>Role para explorar</div>
+    </div>
+  </section>
+
+  <section class="sec right">
+    <div class="card">
+      <div class="kicker"><b>01</b> O edifício</div>
+      <h2>O <em>templo</em></h2>
+      <p>O modelo do projeto. O telhado em abóbadas sai de cena para mostrar o interior.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="card">
+      <div class="kicker"><b>02</b> Planta</div>
+      <h2>Vista de <em>cima</em></h2>
+      <p>O interior completo, sem cobertura: palco, área da plateia e acessos, como estão no projeto.</p>
+    </div>
+  </section>
+
+  <section class="sec right">
+    <div class="card">
+      <div class="kicker"><b>03</b> Palco</div>
+      <h2><em>28</em> × 10,50 m</h2>
+      <p>Palco elíptico com três degraus em arco e plataforma superior. As cotas numeradas de 01 a 15 são as da planta do palco. As pessoas no palco fazem parte do projeto e dão a noção de escala.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="card">
+      <div class="kicker"><b>04</b> Plateia</div>
+      <h2><em>6,60 m</em><br>do palco</h2>
+      <p>Distância da frente do palco à plateia no eixo central (cota 12 da planta), vista da altura dos olhos.</p>
+    </div>
+  </section>
+
+  <section class="sec right">
+    <div class="card">
+      <div class="kicker"><b>05</b> Visão geral</div>
+      <h2>Visão <em>geral</em></h2>
+      <p>O templo completo, com a cobertura de volta.</p>
+      <p class="note">Modelo: PIB TEMPLO BASE SKP (SketchUp), otimizado para web. As medidas exibidas são as da planta do palco (cotas 01 a 15).</p>
+    </div>
+  </section>
+</main>
+
+<div id="layers">
+  <small>Camadas</small>
+  <div class="layer"><span>Plataforma do palco</span><button id="eye" class="eye" data-name="plataforma"></button></div>
+  <div class="layer"><span>Poltronas</span><button id="eye-chairs" class="eye" data-name="poltronas"></button></div>
+  <div class="layer"><span>Telão central</span><button id="eye-screen" class="eye" data-name="telão central"></button></div>
+  <div class="layer"><span>Visão da poltrona</span><button id="eye-pov" class="eye" data-name="visão da poltrona"></button></div>
+</div>
+<button id="pdfBtn" type="button" title="Baixar um PDF com a vista de topo do palco (4K) e a lista dos equipamentos">Gerar PDF</button>
+<div id="hud"><span id="count">00 / 05</span><div id="bar"><i></i></div><button id="toggle" class="on" aria-pressed="true">Ocultar medidas</button><button id="buildBtn" type="button">Montar palco</button></div>
+
+<script>
+  // Opened straight from disk (file://) the browser blocks the 3D model and data files: tell the user how to open it.
+  if(location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
+    document.getElementById('loader').innerHTML = 'Abra pelo servidor local: na pasta “LP 3D Igreja” rode <b>node serve.js</b> e acesse <b>http://localhost:8765</b>';
+  });
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { N8AOPass } from 'https://cdn.jsdelivr.net/npm/n8ao@1.9.4/dist/N8AO.js';
+
+const V2 = THREE.Vector2, V3 = THREE.Vector3;
+const clamp = (x,a,b)=>Math.min(b,Math.max(a,x));
+const smooth = (a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const fmt = v => v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' m';
+const isMobile = matchMedia('(max-width: 800px)').matches;
+
+/* ---------- materials of the SKP model, by role ---------- */
+const STRAY = ['Marble_01_1K1','Marble_01_1K','Tile_Interior_05_1K','Tile_Interior_14_1K','Glass_Basic_01','Glass_Sky_Reflection_1']; // pieces far outside the temple
+const ROOF  = ['Plastic_02_1K1','Plaster_02_1K','Glass_Mirror_1','Glass_Sky_Reflection_01'];   // roof vaults + acoustic ceiling
+const WALLS = 'Brick_10_1K_2', STAGE = 'M06_Steel_Smoke', SCREEN = 'Plastic_02_1K2', SEATS = 'Lily_Light';
+
+/* ---------- renderer ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, logarithmicDepthBuffer:true });   // log depth: no z-fighting on the far roof surfaces
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
+const cut = new THREE.Plane(new THREE.Vector3(0,-1,0), 80);   // section cut: keeps everything below cut.constant (m)
+
+const scene = new THREE.Scene();
+const BG = new THREE.Color('#ebe6de');
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 160, 380);
+// Daylight environment generated in code: a soft sky dome (blue overhead, warm horizon, neutral ground)
+// with a bright sun disc in the same direction as the scene's sun light. Gives natural reflections and fill.
+const SUN_DIR = new V3(45, 80, 55).normalize();
+function daylightEnv(r){
+  const env = new THREE.Scene();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vP;
+      void main(){
+        vec3 top = vec3(0.62, 0.72, 0.86), horizon = vec3(1.05, 0.98, 0.90), ground = vec3(0.42, 0.38, 0.33);
+        float h = vP.y;
+        vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.6)) : mix(horizon, ground, pow(-h, 0.4));
+        gl_FragColor = vec4(c, 1.0);
+      }` }));
+  env.add(dome);
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(40) }));
+  sunDisc.position.copy(SUN_DIR).multiplyScalar(80); env.add(sunDisc);
+  return new THREE.PMREMGenerator(r).fromScene(env, 0.02).texture;
+}
+scene.environment = daylightEnv(renderer);
+
+const camera = new THREE.PerspectiveCamera(isMobile ? 55 : 40, innerWidth/innerHeight, 0.2, 900);
+
+/* ---------- ambient occlusion (N8AO, screen space) ----------
+   Darkens corners, steps, the base of walls and the contact of instruments and armchairs with the floor.
+   Scene in metres: radius 1,5 m. While the camera moves it runs at half resolution with fewer samples;
+   once the camera is still it switches to full resolution. OutputPass applies the ACES tone mapping + sRGB
+   that the renderer used to apply when drawing straight to the screen. Always on. */
+const AO = { on: true, still: null };
+const composer = new EffectComposer(renderer);
+const aoPass = new N8AOPass(scene, camera, innerWidth, innerHeight);
+aoPass.beautyRenderTarget.samples = 4;                          // keep the antialiasing of the normal render
+aoPass.autoDetectTransparency = false;
+Object.assign(aoPass.configuration, { aoRadius: 1.5, distanceFalloff: 0.6, intensity: 3.5, denoiseRadius: 10, transparencyAware: false,
+  gammaCorrection: false });                                     // OutputPass does the sRGB step (otherwise colours wash out)
+composer.addPass(aoPass); composer.addPass(new OutputPass());
+function aoQuality(still){
+  if(AO.still === still) return; AO.still = still; const c = aoPass.configuration;
+  c.halfRes = !still; c.aoSamples = still ? 16 : 8; c.denoiseSamples = still ? 8 : 4;
+}
+aoQuality(false);
+const labelRenderer = new CSS2DRenderer({ element: document.getElementById('labels') });
+labelRenderer.setSize(innerWidth, innerHeight);
+
+scene.add(new THREE.HemisphereLight('#fff8ee', '#b9ad9c', 0.45));   // the sky environment now gives most of the fill
+const sun = new THREE.DirectionalLight('#fff1dc', 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+renderer.shadowMap.autoUpdate = false;   // the sun never moves: shadows are redrawn only when the scene changes (see frame)
+scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({ color:'#e2dccf', roughness:1 }));
+ground.receiveShadow = true; ground.position.y = -0.05; scene.add(ground);
+
+/* ---------- material finish by type (roughness / metalness / reflections); textures sharpened ---------- */
+const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+function tuneMaterial(m){
+  if(!m || m.userData.tuned) return; m.userData.tuned = true;
+  const n = m.name || '', set = (r, mt, env) => { if('roughness' in m) m.roughness = r; if('metalness' in m) m.metalness = mt; if(env !== undefined) m.envMapIntensity = env; };
+  if(/Brick/i.test(n)) set(0.92, 0, 0.6);
+  else if(/Glass_Safety/i.test(n)) set(0.12, 0, 1.3);                          // stained glass
+  else if(/Glass_Mirror|Glass_Sky|Glass_Basic/i.test(n)) set(0.08, 0.55, 1.6);  // mirror cladding / glass
+  else if(/Steel|Metal/i.test(n)) set(0.32, 0.85, 1.2);                         // scaffolding platform
+  else if(/Plastic_02_1K1/.test(n)) set(0.45, 0.1, 0.9);                        // dark roof vaults
+  else if(/Fir|Plywood|Wood|Toffee/i.test(n)) set(0.6, 0, 0.8);
+  else if(/Marble|Tile/i.test(n)) set(0.22, 0, 1.2);                            // baptistery
+  else if(/Carpet/i.test(n)) set(0.85, 0, 0.6);
+  else if(/Lily_Light/.test(n)) set(0.55, 0, 0.8);                              // armchair upholstery (courvin)
+  else if(n === 'material') set(0.45, 0, 0.9);                                  // audience floor
+  for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap']) if(m[k]){ m[k].anisotropy = MAX_ANISO; m[k].needsUpdate = true; }
+  m.needsUpdate = true;
+}
+const tuneAll = root => root.traverse(o => { if(o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(tuneMaterial); });
+
+/* ---------- load the real model ---------- */
+const pct = document.getElementById('pct');
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .loadAsync('models/templo.glb', e => { if(e.total) pct.textContent = Math.round(e.loaded/e.total*100) + '%'; });
+const model = gltf.scene; scene.add(model); tuneAll(model);
+const roofMeshes = [], boxes = {};
+model.traverse(o => {
+  if(!o.isMesh) return;
+  const name = o.material.name;
+  // the stage side stairs (SKP "003 PALCO" > "Escada palco D/E", marble) share the mesh "Escada_batisterio" with marble
+  // pieces hundreds of metres outside the temple: keep only the part beside the stage (SKP x -21..19,5 m, y 15..22,5 m)
+  if(o.name === "Escada_batisterio"){
+    o.material = o.material.clone(); o.castShadow = o.receiveShadow = true; o.material.clipShadows = true;
+    o.material.clippingPlanes = [cut, new THREE.Plane(new V3(1,0,0), 21), new THREE.Plane(new V3(-1,0,0), 19.5),
+                                      new THREE.Plane(new V3(0,0,1), 22.5), new THREE.Plane(new V3(0,0,-1), -15)];
+    return;
+  }
+  if(STRAY.includes(name)){ o.visible = false; return; }
+  o.castShadow = o.receiveShadow = true;
+  o.material.clippingPlanes = [cut]; o.material.clipShadows = true;
+  // the audience floor ("material", top at 0,464 m) shares its mesh with pieces far outside the temple: keep only the building area
+  if(name === 'material') o.material.clippingPlanes = [cut, new THREE.Plane(new V3(1,0,0), 31), new THREE.Plane(new V3(-1,0,0), 30),
+                                                        new THREE.Plane(new V3(0,0,1), 60), new THREE.Plane(new V3(0,0,-1), 0.5)];
+  if(ROOF.includes(name)){
+    roofMeshes.push(o);
+  }
+  // On some vaults the SKP has two roof layers ~3 mm apart: the outer cladding (Glass_Mirror_1) over the base roof
+  // (Plastic_02_1K / Plastic_02_1K1). Push the base layer slightly back so the outer layer always wins (no flicker).
+  if(name === 'Plastic_02_1K1' || name === 'Plastic_02_1K'){ o.material.polygonOffset = true; o.material.polygonOffsetFactor = 2; o.material.polygonOffsetUnits = 4; }
+  const b = new THREE.Box3().setFromObject(o);
+  boxes[name] = boxes[name] ? boxes[name].union(b) : b;
+});
+
+/* ---------- "005 Lateral Esquerda acesso BATISTERIO" (area behind the stage) ----------
+   In templo.glb this group came out displaced (21 of its 41 sub-groups have non-uniform scale, 2 are mirrored).
+   models/batisterio.glb is the same SKP group flattened in SketchUp (transforms baked into the faces) and exported
+   alone, in the SKP's own coordinates: SKP bounds x -16,59..14,04, y 0,99..7,33, z -0,07..8,42 m. */
+{
+  const bat = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/batisterio.glb')).scene;
+  bat.traverse(o => { if(!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.material.clippingPlanes = [cut]; o.material.clipShadows = true; });
+  scene.add(bat); tuneAll(bat); window.BATISTERIO = bat;
+}
+/* ---------- "zEscadas laterais MESANINO - base" (side stairs, audience floor -> mezzanine) ----------
+   Missing from templo.glb (the right-hand flight is mirrored and 7 sub-groups have non-uniform scale).
+   models/escadas_laterais.glb is the SKP group flattened in SketchUp and exported alone, in SKP coordinates:
+   x -25,12..23,31, y 22,36..34,74, z 0,38..6,85 m (ESQ on the left, DIR on the right). */
+{
+  const esc = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/escadas_laterais.glb')).scene;
+  esc.traverse(o => { if(!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.material.clippingPlanes = [cut]; o.material.clipShadows = true; });
+  scene.add(esc); tuneAll(esc); window.ESCADAS = esc;
+}
+
+/* ---------- seat the metal platform (000 Plataforma palco) flush on the stage floor ---------- */
+// Measured in the model: stage floor top = 1,581 m; platform base = 2,078 m -> it was floating ~0,50 m.
+const platformMeshes = [];
+const STAGE_FLOOR_Y = 1.581, PLATFORM = ['M06_Steel_Smoke', 'Color_M05', 'C08_Toffee_Ember'];
+{
+  const pBox = boxes[STAGE].clone().expandByScalar(0.3), drop = boxes[STAGE].min.y - STAGE_FLOOR_Y;
+  model.traverse(o => {
+    if(!o.isMesh || !PLATFORM.includes(o.material.name)) return;
+    if(!pBox.containsBox(new THREE.Box3().setFromObject(o))) return;
+    o.position.y -= drop / o.parent.getWorldScale(new V3()).y;
+    platformMeshes.push(o);
+  });
+  model.updateMatrixWorld(true);
+  PLATFORM.forEach(n => { if(boxes[n]) boxes[n].translate(new V3(0, -drop, 0)); });
+}
+
+/* ---------- measurements taken from the geometry ---------- */
+const bld = boxes[WALLS], stg = boxes[STAGE], scr = boxes[SCREEN], seats = boxes[SEATS];
+const roofBox = ROOF.map(n=>boxes[n]).filter(Boolean).reduce((a,b)=>a.union(b), new THREE.Box3());
+const floorY = 0;
+const M = {
+  bldW: bld.max.x - bld.min.x, bldL: bld.max.z - bld.min.z, bldH: Math.max(roofBox.max.y, bld.max.y) - floorY,
+  stgW: stg.max.x - stg.min.x, stgD: stg.max.z - stg.min.z,
+  scrW: scr.max.x - scr.min.x, scrH: scr.max.y - scr.min.y,
+  audDist: stg.min.z - seats.max.z,
+};
+document.querySelectorAll('[data-m]').forEach(el => el.textContent = fmt(M[el.dataset.m]));
+const C = bld.getCenter(new V3()); C.y = 0;
+sun.position.set(C.x + 45, 80, C.z + 55); sun.target.position.copy(C);
+Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:1, far:260 });   // tight around the building = sharper shadows
+
+/* ---------- screen image (telão 7 x 4 m) ----------
+   assets/telao.png (1920 x 1080) laid just in front of the SKP screen (material Plastic_02_1K2), facing the audience.
+   16:9 inside 7 x 4: full width, height 7 x 9/16 = 3,94 m, centred. Unlit, so it reads like a lit screen. */
+{
+  const tex = await new THREE.TextureLoader().loadAsync('assets/telao.png');
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const w = scr.max.x - scr.min.x, hMax = scr.max.y - scr.min.y, h = Math.min(hMax, w * 1080 / 1920);
+  const screenImg = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, clippingPlanes: [cut] }));
+  screenImg.rotation.y = Math.PI;                                   // face the audience (toward -z)
+  screenImg.position.set((scr.min.x + scr.max.x) / 2, (scr.min.y + scr.max.y) / 2, scr.min.z - 0.03);
+  scene.add(screenImg); window.TELAO = screenImg;
+}
+
+/* ---------- dimension lines ---------- */
+const ACC = '#e2541f', dims = [], world = new THREE.Group(); scene.add(world);
+function dim(sections, a, b, title, value){
+  const mat = new THREE.LineBasicMaterial({ color:ACC, transparent:true, depthTest:false });
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]), mat); line.renderOrder = 10; world.add(line);
+  const capMat = new THREE.MeshBasicMaterial({ color:ACC, transparent:true, depthTest:false });
+  const caps = [a,b].map(p=>{ const c=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8), capMat); c.position.copy(p); c.renderOrder=10; world.add(c); return c; });
+  const el = document.createElement('div'); el.className='dim'; el.innerHTML = `<b>${title}</b>${fmt(value)}`;
+  const lab = new CSS2DObject(el); lab.position.copy(a).add(b).multiplyScalar(.5); world.add(lab);
+  dims.push({ sections, mats:[mat,capMat], objs:[line,...caps,lab], el });
+}
+const yTop = bld.max.y + 0.5;
+const ax = (stg.min.x+stg.max.x)/2;
+
+/* ---------- dimensions from the SKP itself (tag "COTAS - medidas") ----------
+   data/cotas.json is extracted from templo.skp: start / end points and offset vector of every linear
+   dimension, in meters (SketchUp axes), and the text exactly as written in the SKP.
+   SketchUp (x, y, z-up) -> scene (x, z, -y). Nothing here is measured or placed by hand. */
+const skp = ([x,y,z]) => new V3(x, z, -y);
+function dimSKP(sections, d){
+  const s = skp(d.start), e = skp(d.end), o = skp(d.offset), so = s.clone().add(o), eo = e.clone().add(o);
+  const mat = new THREE.LineBasicMaterial({ color:ACC, transparent:true, depthTest:false });
+  const geo = new THREE.BufferGeometry().setFromPoints([s, so, e, eo, so, eo]);    // two extension lines + dimension line
+  const lines = new THREE.LineSegments(geo, mat); lines.renderOrder = 10; world.add(lines);
+  const capMat = new THREE.MeshBasicMaterial({ color:ACC, transparent:true, depthTest:false });
+  const caps = [so, eo].map(p=>{ const c=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8), capMat); c.position.copy(p); c.renderOrder=10; world.add(c); return c; });
+  const el = document.createElement('div'); el.className = 'dim'; el.textContent = d.text;
+  const lab = new CSS2DObject(el); lab.position.copy(so).add(eo).multiplyScalar(.5); world.add(lab);
+  dims.push({ sections, mats:[mat,capMat], objs:[lines,...caps,lab], el });
+}
+const cotas = await (await fetch('data/cotas.json')).json();
+cotas.forEach(d => dimSKP([2,3,4], d));
+
+const chairMeshes = [];   // every armchair InstancedMesh, for the "Poltronas" layer
+/* ---------- armchairs from the seat plan (Polltronas nomeadas para reserva 2026.ai) ----------
+   data/plateia_skp.json: the 1.935 main-floor seats read from the plan, each with row, number, side and facing,
+   placed in SKP meters as agreed: scale 1:250, centre block on the stage axis, row A's front edge on the line
+   6,60 m from the stage (end of SKP dimension "6,60 m"). Floor measured in the model: 0,464 m.
+   models/poltrona_lod_1500.glb: the SKP armchair component reduced to 1.500 triangles (same shape) so that
+   thousands of copies run in the browser. Size from the spec sheet: 680 deep x 560 wide x 950 high (mm).
+   The 33 sample armchairs of the SKP (zPOLTRONA fila REF C/D/E) are replaced by the plan's seats. */
+const SEAT_DATA = [];
+{
+  model.traverse(o => {    // hide the SKP's sample armchairs that came inside templo.glb
+    if(!o.isMesh || !['Lily_Light','Carpet_Berber_Pattern_Gray'].includes(o.material.name)) return;
+    const b = new THREE.Box3().setFromObject(o);
+    if(b.max.y < 1.1 && b.min.z > -29.2 && b.max.z < -23.5) o.visible = false;
+  });
+  const FLOOR = 0.464;
+  const plateia = await (await fetch('data/plateia_skp.json')).json();
+  const chair = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/poltrona_lod_1500.glb')).scene;
+  chair.updateMatrixWorld(true); tuneAll(chair);
+  const C = new THREE.Matrix4().set(1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,0,1), Ci = C.clone().invert();   // SketchUp -> scene axes
+  // component axes (SKP): local x = the way the armchair faces (depth), local y = width, z = height
+  const cb = new THREE.Box3().setFromObject(chair);                       // scene axes: x = SKP x, y = SKP z, z = -SKP y
+  const SKP_SIZE = [cb.max.x-cb.min.x, cb.max.z-cb.min.z, cb.max.y-cb.min.y], SPEC_SIZE = [0.680, 0.560, 0.950];
+  const CEN = new V3((cb.min.x+cb.max.x)/2, -(cb.min.z+cb.max.z)/2, cb.min.y);
+  const SPEC = new THREE.Matrix4().makeTranslation(CEN.x, CEN.y, CEN.z)
+    .multiply(new THREE.Matrix4().makeScale(SPEC_SIZE[0]/SKP_SIZE[0], SPEC_SIZE[1]/SKP_SIZE[1], SPEC_SIZE[2]/SKP_SIZE[2]))
+    .multiply(new THREE.Matrix4().makeTranslation(-CEN.x, -CEN.y, -CEN.z));
+  const placeM = plateia.map(p => {
+    const xa = new V3(p.fx, p.fy, 0), ya = new V3(-p.fy, p.fx, 0), za = new V3(0, 0, 1);
+    const o = new V3(p.x, p.y, FLOOR - CEN.z).sub(xa.clone().multiplyScalar(CEN.x)).sub(ya.clone().multiplyScalar(CEN.y));
+    SEAT_DATA.push(p);
+    return C.clone().multiply(new THREE.Matrix4().makeBasis(xa, ya, za).setPosition(o)).multiply(SPEC).multiply(Ci);
+  });
+  const BROWN = new THREE.Color('#8a7650'), WHITE = new THREE.Color(1, 1, 1);
+  chair.traverse(o => {
+    if(!o.isMesh) return;
+    o.material.clippingPlanes = [cut]; o.material.clipShadows = true;
+    const im = new THREE.InstancedMesh(o.geometry, o.material, placeM.length);
+    placeM.forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(o.matrixWorld)));
+    // seats drawn brown in the plan get brown upholstery
+    if(o.material.name === 'Lily_Light') plateia.forEach((p, i) => im.setColorAt(i, p.brown ? BROWN : WHITE));
+    im.castShadow = im.receiveShadow = true; scene.add(im); chairMeshes.push(im);
+  });
+  // invisible boxes, one per seat, only for hover / tap picking (fast)
+  const pick = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.95, 0.68).translate(0, 0.475, 0), new THREE.MeshBasicMaterial(), plateia.length);
+  const q = new THREE.Quaternion(), up = new V3(0, 1, 0);
+  plateia.forEach((p, i) => { q.setFromAxisAngle(up, Math.atan2(p.fx, -p.fy) + Math.PI);
+    pick.setMatrixAt(i, new THREE.Matrix4().compose(new V3(p.x, FLOOR, -p.y), q, new V3(1, 1, 1))); });
+  pick.visible = false; scene.add(pick); window.SEAT_PICK = pick;
+}
+
+/* ---------- platform (000 Plataforma palco) dimensions ----------
+   Bounds of the SKP group "000 Plataforma palco" as SketchUp reports them: 23,36 x 10,07 x 4,89 m.
+   The lines follow the platform's real edges (already seated on the stage floor) and hide with the eye toggle. */
+{
+  const pb = boxes[STAGE], o = 0.6;
+  const n0 = dims.length;
+  dim([2,3,4], new V3(pb.min.x, pb.min.y, pb.min.z-o), new V3(pb.max.x, pb.min.y, pb.min.z-o), 'Plataforma', 23.36);
+  dim([2,3,4], new V3(pb.max.x+o, pb.min.y, pb.min.z), new V3(pb.max.x+o, pb.min.y, pb.max.z), 'Plataforma', 10.07);
+  dim([2,3,4], new V3(pb.max.x+o, pb.min.y, pb.min.z-o), new V3(pb.max.x+o, pb.max.y, pb.min.z-o), 'Plataforma alt.', 4.89);
+  for(let i=n0;i<dims.length;i++) dims[i].platform = true;
+}
+
+/* ---------- camera path: one key per section, placed relative to the measured model ---------- */
+const S = new V3(...bld.getSize(new V3()).toArray()), stgC = stg.getCenter(new V3());
+const K = [
+  { p:[C.x+S.x*1.35, 48, C.z-S.z*1.75], t:[C.x-14, 8, C.z],        lift:6  },  // 00 exterior
+  { p:[C.x+S.x*1.25, 62, C.z+S.z*1.35], t:[C.x-12, 4, C.z],         lift:4  },  // 01 building, roof lifting
+  { p:[C.x-12, 135, C.z+1],            t:[C.x-12, 0, C.z],         lift:0  },  // 02 top view
+  { p:[stgC.x-16, 13, stg.min.z-26],   t:[stgC.x-6, 4, stgC.z],    lift:4  },  // 03 stage
+  { p:[ax+1, 1.7, seats.min.z-2],      t:[ax, 4, stgC.z],          lift:10 },  // 04 audience, eye level
+  { p:[C.x-S.x*1.35, 50, C.z-S.z*1.75], t:[C.x+14, 8, C.z],        lift:0  },  // 05 overview
+].map(k=>({ p:new V3(...k.p), t:new V3(...k.t), lift:k.lift }));
+const N = K.length - 1;
+const camP = new V3(), camT = new V3(), tmpP = new V3(), tmpT = new V3();
+function sample(f, outP, outT){
+  const x = clamp(f,0,N), i = Math.min(Math.floor(x), N-1), e = smooth(.12,.88,x-i);
+  outP.lerpVectors(K[i].p, K[i+1].p, e); outP.y += Math.sin(Math.PI*e)*K[i].lift;
+  outT.lerpVectors(K[i].t, K[i+1].t, e);
+  const zoom = camera.aspect < 1 ? 1.5 : 1;
+  outP.sub(outT).multiplyScalar(zoom).add(outT);
+}
+
+/* ---------- smooth scroll (Lenis) + idle animation ---------- */
+let lenis = null, lastScroll = performance.now();
+try {
+  const { default: Lenis } = await import('https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs');
+  lenis = new Lenis({ lerp:.075, smoothWheel:true });
+  window.lenis = lenis;
+} catch(e){ console.warn('Lenis indisponível, usando rolagem nativa', e); }
+addEventListener('scroll', ()=>{ lastScroll = performance.now(); if(pov.active) exitPov(); if(!orbit.dragging) orbit.release(); }, { passive:true });
+
+/* ---------- click + hold + drag: orbit the project 360° around what the camera is looking at ----------
+   Horizontal drag turns all the way around; vertical drag tilts (limited so the camera never flips).
+   Releasing keeps the view; scrolling again eases the camera back to the page's path. Mouse / pen only
+   (on touch screens a finger drag keeps scrolling the page). */
+const pov = { on: false, active: false, eye: new V3(), dir: new V3(0,0,-1), seat: null };
+const orbit = {
+  yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, dragging: false, x: 0, y: 0, last: -1e9,
+  release(){ if(this.tyaw === 0 && this.tpitch === 0) return;
+    const wrap = a => a - Math.round(a / (2*Math.PI)) * 2*Math.PI;     // shortest way back
+    this.yaw = wrap(this.yaw); this.tyaw = 0; this.tpitch = 0; }
+};
+document.documentElement.classList.add('can-orbit');
+const isUI = el => el.closest && el.closest('button, a, #layers, #hud, header, .card');
+addEventListener('pointerdown', e => {
+  if(build.active || e.pointerType === 'touch' || e.button !== 0 || isUI(e.target)) return;
+  orbit.dragging = true; orbit.x = orbit.x0 = e.clientX; orbit.y = orbit.y0 = e.clientY;
+  document.documentElement.classList.add('orbiting'); e.preventDefault();
+});
+addEventListener('pointermove', e => {
+  if(!orbit.dragging) return;
+  const dx = e.clientX - orbit.x, dy = e.clientY - orbit.y; orbit.x = e.clientX; orbit.y = e.clientY;
+  // orbit: one screen width ~ one full turn; seat view (looking around): one screen width ~ half a turn
+  orbit.tyaw -= dx * (pov.active ? Math.PI : 2 * Math.PI) / Math.max(900, innerWidth);
+  orbit.tpitch = clamp(orbit.tpitch + dy * (pov.active ? 0.0025 : 0.004), -1.2, 1.2);
+  orbit.last = performance.now();
+});
+const endOrbit = () => { if(!orbit.dragging) return; orbit.dragging = false; orbit.last = performance.now(); document.documentElement.classList.remove('orbiting'); };
+addEventListener('pointerup', e => {
+  const click = orbit.dragging && Math.hypot(e.clientX - orbit.x0, e.clientY - orbit.y0) < 5;
+  endOrbit();
+  if(click && pov.on){ const s = seatAt(e.clientX, e.clientY); if(s) enterPov(s); }    // a click (not a drag) on a seat
+}); addEventListener('pointercancel', endOrbit); addEventListener('blur', endOrbit);
+
+/* eye card: show / hide only the metal platform over the stage */
+const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+const eye = document.getElementById('eye'), eyeChairs = document.getElementById('eye-chairs');
+let platformOn = true, chairsOn = true;
+function paintEye(btn, on){
+  btn.innerHTML = on ? EYE_ON : EYE_OFF;
+  btn.classList.toggle('off', !on);
+  btn.setAttribute('aria-pressed', on);
+  btn.title = btn.ariaLabel = (on ? 'Ocultar ' : 'Mostrar ') + btn.dataset.name;
+}
+function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); paintEye(eye, on); }
+function setChairs(on){ chairsOn = on; chairMeshes.forEach(m => m.visible = on); paintEye(eyeChairs, on); }
+eye.onclick = () => setPlatform(!platformOn);
+eyeChairs.onclick = () => setChairs(!chairsOn);
+// "Telão central": the SKP screen (material Plastic_02_1K2) and the image laid on it
+const eyeScreen = document.getElementById('eye-screen'), screenMeshes = [];
+model.traverse(o => { if(o.isMesh && o.material && o.material.name === SCREEN) screenMeshes.push(o); });
+if(window.TELAO) screenMeshes.push(window.TELAO);
+let screenOn = true;
+function setScreen(on){ screenOn = on; screenMeshes.forEach(m => m.visible = on); paintEye(eyeScreen, on); }
+eyeScreen.onclick = () => setScreen(!screenOn);
+setScreen(true);
+setPlatform(false); setChairs(true);   // the stage platform starts hidden; turn it on in "Camadas"
+
+/* "Visão da poltrona": when on, clicking an armchair puts the camera at the seated eye of that seat,
+   looking the way the armchair faces (toward the stage). Seated eye height used: 1,15 m above the floor
+   (a common reference for a seated adult), slightly behind the seat centre. Scroll or "Sair" to leave. */
+const eyePov = document.getElementById('eye-pov'), povBadge = document.getElementById('povBadge');
+const SEAT_EYE = 1.15, SEAT_FLOOR = 0.464;
+function setPovLayer(on){
+  pov.on = on; paintEye(eyePov, on);
+  eyePov.title = eyePov.ariaLabel = on ? 'Desativar visão da poltrona' : 'Ativar visão da poltrona (depois clique numa poltrona)';
+  if(!on && pov.active) exitPov();
+}
+function enterPov(s){
+  const f = new V3(s.fx, 0, -s.fy).normalize();                        // SKP facing -> scene
+  pov.eye.set(s.x, SEAT_FLOOR + SEAT_EYE, -s.y).addScaledVector(f, -0.10);
+  pov.dir.copy(f); pov.seat = s; pov.active = true;
+  orbit.yaw = orbit.tyaw = orbit.pitch = orbit.tpitch = 0;
+  povBadge.querySelector('span').innerHTML = `Visão da poltrona · <b>Fileira ${s.row}</b> · ${String(s.num).padStart(2,'0')} · ${s.area} ${SIDE[s.side]}`;
+  povBadge.style.display = 'flex';
+}
+function exitPov(){ pov.active = false; povBadge.style.display = 'none'; orbit.release(); }
+povBadge.querySelector('button').onclick = exitPov;
+addEventListener('keydown', e => { if(e.key === 'Escape' && pov.active) exitPov(); });
+eyePov.onclick = () => setPovLayer(!pov.on);
+setPovLayer(false);
+
+let dimsOn = true;   // "Ocultar / Mostrar medidas" button: hides or shows every dimension
+const toggle = document.getElementById('toggle');
+toggle.onclick = ()=>{ dimsOn = !dimsOn; toggle.classList.toggle('on', dimsOn); toggle.setAttribute('aria-pressed', dimsOn); toggle.textContent = dimsOn ? 'Ocultar medidas' : 'Mostrar medidas'; };
+const pointer = new V2(), pointerS = new V2();
+/* hover / tap an armchair: row and number from the seat plan */
+const tip = document.getElementById('seatTip'), rcSeat = new THREE.Raycaster(), ndc = new V2();
+const SIDE = { E: 'Esquerdo', C: 'Centro', D: 'Direito' };
+let tipPending = null;
+function seatAt(cx, cy){
+  if(!chairsOn) return null;
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcSeat.setFromCamera(ndc, camera);
+  const h = rcSeat.intersectObject(window.SEAT_PICK, false)[0]; return h ? SEAT_DATA[h.instanceId] : null;
+}
+function showTip(cx, cy){
+  if(build.active){ tip.style.opacity = 0; return; }
+  const s = seatAt(cx, cy);
+  if(!s){ tip.style.opacity = 0; return; }
+  tip.innerHTML = `<b>Fileira ${s.row}</b> · Poltrona ${String(s.num).padStart(2,'0')} · ${s.area} ${SIDE[s.side]}${s.brown ? ' · marcada em marrom na planta' : ''}`;
+  tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; tip.style.opacity = 1;
+}
+addEventListener('pointermove', e => { if(orbit.dragging){ tip.style.opacity = 0; return; } if(tipPending) return; tipPending = requestAnimationFrame(() => { tipPending = null; showTip(e.clientX, e.clientY); }); });
+addEventListener('pointerdown', e => showTip(e.clientX, e.clientY));
+addEventListener('pointermove', e=>{ pointer.set(e.clientX/innerWidth*2-1, e.clientY/innerHeight*2-1); });
+function resize(){
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize); resize();
+
+/* =====================================================================================================
+   MONTAR PALCO — stage set-up mode
+   - Camera: OrbitControls around the stage (drag = rotate, wheel = zoom). Page scrolling paused meanwhile.
+   - Library: data/biblioteca.json, one entry per instrument / equipment:
+       { "id": "bateria", "nome": "Bateria", "categoria": "Instrumentos",
+         "arquivo": "models/instrumentos/bateria.glb",                       (optional: without it a box of the given size is used)
+         "medidas": { "largura": 1.60, "profundidade": 1.20, "altura": 1.10 },   (meters: x, z, y of the real object)
+         "frente": 0,   "apoio": true   (a support, e.g. the bell table)   "precisaApoio": "mesa-sinos"   (e.g. a bell: always rests on that support)
+         }   (frente in degrees: where the model's front points around the vertical, 0 = model +z; used to face the audience)
+     With "medidas", the model is scaled so its bounding box matches them exactly (real size).
+   - Drag an entry onto the stage; drag placed items to move them. They can only rest on the stage's horizontal
+     surfaces (elliptical floor 1,58 m, arc steps, upper platform 3,00 m, metal platform decks when visible) and
+     their whole footprint must sit on one level. R / buttons rotate, Delete removes. Saved in this browser.
+   ===================================================================================================== */
+const build = { active: false, lib: [], items: [], sel: null, drag: null };
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.08, minDistance: 3, maxDistance: 45, maxPolarAngle: 1.48, zoomSpeed: 0.8, screenSpacePanning: true });
+const STAGE_REGION = new THREE.Box3(new V3(-21.5, 1.3, -22.5), new V3(19.5, 7.5, -4.5));
+const WALK = ['Carpet_Berber_Pattern_Gray', 'Sree_Watch_3', 'Plywood_08_1K', 'Color_M05', 'C08_Toffee_Ember'];
+const walkMeshes = [];
+model.traverse(o => { if(o.isMesh && WALK.includes(o.material.name) && new THREE.Box3().setFromObject(o).intersectsBox(STAGE_REGION)) walkMeshes.push(o); });
+const rcB = new THREE.Raycaster(), ndcB = new V2(), DOWN = new V3(0, -1, 0);
+const flat = h => { if(!h.face) return false; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); return Math.abs(n.y) > 0.9; };
+function surfaceAt(x, z, fromY = 9){       // highest walkable horizontal surface under (x, z), or null
+  rcB.set(new V3(x, fromY, z), DOWN); rcB.far = 12;
+  const h = rcB.intersectObjects(walkMeshes.filter(m => m.visible), false).find(h => flat(h) && STAGE_REGION.containsPoint(h.point));
+  return h ? h.point.y : null;
+}
+function pointerOnStage(cx, cy){            // stage point under the mouse
+  ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
+  const h = rcB.intersectObjects(walkMeshes.filter(m => m.visible), false).find(h => flat(h) && STAGE_REGION.containsPoint(h.point));
+  return h ? h.point : null;
+}
+function footprintOK(obj, x, z, y, surf = surfaceAt){         // every corner of the footprint rests on the same level as the centre
+  const { w, d } = obj.userData.size, a = obj.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  for(const [u, v] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]){
+    const px = x + u*c + v*sn, pz = z - u*sn + v*c, py = surf(px, pz, y + 0.6);
+    if(py === null || Math.abs(py - y) > 0.06) return false;
+  }
+  return true;
+}
+/* film equipment (cameras, cranes) may also stand on the main floor in front of / between the seats (floor of the model
+   at 0,464 m): never on a seat, a wall, the stage front, a column or a person figure. */
+const NAVE_Y = 0.464, NAVE_XZ = { x0: -26, x1: 24, z0: -50, z1: -16 };
+const isFilm = e => cardOf(e) === 'Equip. Film';
+const FILM_METAL = '#3a3b3d';                                  // dark grey for the metal of film equipment
+let naveObs = null;
+function naveObstacles(){                         // model triangles standing on the main floor (not the floor itself), in small pieces
+  if(naveObs) return naveObs;
+  const CELL = 2, cells = {}, v = new V3(), skip = o => { for(let p = o; p; p = p.parent) if(!p.visible) return true; return false; };
+  model.traverse(m => {
+    if(!m.isMesh || skip(m) || /^_000_Plataforma|^PERSON/.test(m.name)) return;
+    const mn = (Array.isArray(m.material) ? m.material : [m.material]).map(x => x && x.name || '').join(' ');
+    if(/Stacy|Sree|Skin|Hair|Dress|Shirt|Pants|Shoe/i.test(mn)) return;              // the people figures of the model
+    m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+    if(bb.max.x < NAVE_XZ.x0 || bb.min.x > NAVE_XZ.x1 || bb.max.z < NAVE_XZ.z0 || bb.min.z > NAVE_XZ.z1 || bb.max.y < NAVE_Y + 0.02 || bb.min.y > NAVE_Y + 6) return;
+    const g = m.geometry, p = g.attributes.position, idx = g.index, cnt = idx ? idx.count : p.count, t = [];
+    for(let i = 0; i < cnt; i += 3){
+      t.length = 0; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for(let k = 0; k < 3; k++){ v.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(m.matrixWorld); t.push(v.x, v.y, v.z);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+      if(y1 < NAVE_Y + 0.02 || y0 > NAVE_Y + 6 || x1 < NAVE_XZ.x0 || x0 > NAVE_XZ.x1 || z1 < NAVE_XZ.z0 || z0 > NAVE_XZ.z1) continue;
+      for(let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for(let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++){
+        const k = cx + ',' + cz; (cells[k] || (cells[k] = [])).push(...t); }
+    }
+  });
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  naveObs = Object.values(cells).map(a => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return new THREE.Mesh(g, mat); });
+  return naveObs;
+}
+const rcN = new THREE.Raycaster();
+function naveFree(obj, x, z){                     // the footprint on the main floor is clear: nothing built there, no seat, no other item
+  const f = obb({ position: { x, z }, rotation: obj.rotation, userData: obj.userData }), w = f.w * 2, d = f.d * 2, a = f.r, c = Math.cos(a), sn = Math.sin(a);
+  if(f.x < NAVE_XZ.x0 || f.x > NAVE_XZ.x1 || f.z < NAVE_XZ.z0 || f.z > NAVE_XZ.z1) return false;
+  const W = naveObstacles();
+  const top = libOf(obj).base ? 2.6 : Math.min(Math.max(obj.userData.size.h, 2.6), 6);   // at least 2,6 m: also catches the stage above a spot under its front
+  for(const [u, v] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2],[0,-d/2],[0,d/2],[-w/2,0],[w/2,0],[0,0]]){
+    rcN.set(new V3(f.x + u*c + v*sn, NAVE_Y + top, f.z - u*sn + v*c), DOWN); rcN.far = top - 0.03;
+    if(rcN.intersectObjects(W, false).length) return false;
+  }
+  const me = f;
+  for(const p of SEAT_DATA){                      // the seats: 0,56 x 0,68 m each
+    const sx = p.x, sz = -p.y; if(Math.abs(sx - f.x) > 4 || Math.abs(sz - f.z) > 4) continue;
+    if(obbHit(me, { x: sx, z: sz, r: Math.atan2(p.fx, -p.fy) + Math.PI, w: 0.28, d: 0.34 }, 0.03)) return false;
+  }
+  for(const o of build.items){ if(o === obj || !o.visible || o.position.y > 1) continue; if(obbHit(me, obb(o))) return false; }
+  return true;
+}
+const STAGE_CENTRE = new V2(-0.6, -15);
+const facingStage = (entry, x, z) => Math.atan2(STAGE_CENTRE.x - x, STAGE_CENTRE.y - z) - THREE.MathUtils.degToRad(entry.frente || 0);
+// new items face the seats: their front points at the middle of the audience while they are being inserted
+const AUDIENCE_FOCUS = new V2(-0.6, -40);                     // scene x, z: centre of the main-floor seats
+function facingAudience(entry, x, z){
+  const dx = AUDIENCE_FOCUS.x - x, dz = AUDIENCE_FOCUS.y - z;
+  return Math.atan2(dx, dz) - THREE.MathUtils.degToRad(entry.frente || 0);
+}
+const templates = {};
+async function template(entry){             // loaded once per library entry, base centred at the origin, real size
+  if(templates[entry.id]) return templates[entry.id];
+  let g;
+  if(entry.arquivo){
+    g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(entry.arquivo)).scene;
+    if(isFilm(entry)) g.traverse(o => {                // film equipment: light metal parts in dark grey
+      if(o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if(/silver|alumin|darkgray/i.test(m.name)){ m.color.set(FILM_METAL); m.metalness = 0.6; m.roughness = 0.45; }
+        else if(/charcoal/i.test(m.name)) m.color.set('#242527');
+      });
+    });
+  } else {
+    const m = entry.medidas || { largura: 1, profundidade: 1, altura: 1 };
+    g = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#9a8f80', roughness: 0.7 }));
+  }
+  const box = new THREE.Box3().setFromObject(g), size = box.getSize(new V3());
+  if(entry.medidas) g.scale.set(entry.medidas.largura / size.x, entry.medidas.altura / size.y, entry.medidas.profundidade / size.z);
+  g.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(g), c2 = b2.getCenter(new V3());
+  g.position.set(-c2.x, -b2.min.y, -c2.z);
+  const holder = new THREE.Group(); holder.add(g);
+  holder.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = [cut]; }); } });
+  const s3 = b2.getSize(new V3());
+  return (templates[entry.id] = { holder, size: { w: s3.x, h: s3.y, d: s3.z } });
+}
+const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
+  new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true }));
+outline.renderOrder = 20; outline.visible = false; scene.add(outline);
+function showOutline(obj, ok = true){
+  if(!obj){ outline.visible = false; return; }
+  const { w, h, d } = obj.userData.size; outline.visible = true;
+  outline.position.copy(obj.position); outline.rotation.y = obj.rotation.y; outline.scale.set(w + 0.04, h + 0.04, d + 0.04);
+  outline.material.color.set(ok ? '#e2541f' : '#d02020');
+}
+async function addItem(entry, x, y, z, rot = 0){
+  const t = await template(entry), obj = t.holder.clone(true);
+  obj.userData = { libId: entry.id, size: t.size, nome: entry.nome };
+  obj.position.set(x, y, z); obj.rotation.y = rot; scene.add(obj); build.items.push(obj);
+  return obj;
+}
+/* supports: an item marked "apoio" (the bell table) carries the items that rest on it ("precisaApoio": bells).
+   A bell dropped on a table sits on its top; dropped on the stage floor, its table is created there with it. */
+const libOf = o => build.lib.find(e => e.id === o.userData.libId) || {};
+const isSupport = o => !!libOf(o).apoio;
+const needsSupport = e => !!(e && e.precisaApoio);
+const bellsOn = t => build.items.filter(i => i.userData.sobre === t);
+function attach(bell, table){
+  bell.userData.sobre = table; const a = -table.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  const dx = bell.position.x - table.position.x, dz = bell.position.z - table.position.z;
+  bell.userData.local = { x: dx * c + dz * sn, z: -dx * sn + dz * c, r: bell.rotation.y - table.rotation.y };
+}
+function carry(t){                                   // keep the bells on a table when it moves / turns
+  const a = t.rotation.y, c = Math.cos(a), sn = Math.sin(a), top = t.position.y + t.userData.size.h;
+  for(const b of bellsOn(t)){ const L = b.userData.local; b.position.set(t.position.x + L.x * c + L.z * sn, top, t.position.z - L.x * sn + L.z * c); b.rotation.y = t.rotation.y + L.r; b.visible = t.visible; }
+}
+function removeWithBells(o){ for(const b of bellsOn(o)) scene.remove(b); scene.remove(o); build.items = build.items.filter(i => i !== o && i.userData.sobre !== o); }
+function pointerOnSupport(cx, cy){
+  ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
+  const sups = build.items.filter(o => isSupport(o) && o.visible);
+  const h = rcB.intersectObjects(sups, true)[0]; if(!h) return null;
+  let t = h.object; while(t.parent && !build.items.includes(t)) t = t.parent;
+  return { t, point: h.point };
+}
+function clampOnTop(t, x, z, w, d){                  // keep the bell's footprint inside the table top
+  const a = -t.rotation.y, c = Math.cos(a), sn = Math.sin(a), dx = x - t.position.x, dz = z - t.position.z;
+  let lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+  const hw = Math.max(0, t.userData.size.w / 2 - w / 2), hd = Math.max(0, t.userData.size.d / 2 - d / 2);
+  lx = clamp(lx, -hw, hw); lz = clamp(lz, -hd, hd);
+  const b = t.rotation.y, cb = Math.cos(b), sb = Math.sin(b);
+  return { x: t.position.x + lx * cb + lz * sb, z: t.position.z - lx * sb + lz * cb };
+}
+const tableGhost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
+  new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true, opacity: 0.7 }));
+tableGhost.renderOrder = 20; tableGhost.visible = false; scene.add(tableGhost);
+const fmtM = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function select(obj){
+  build.sel = obj; showOutline(obj);
+  const has = !!obj; ['rotL','rotR','rot90','del'].forEach(id => document.getElementById(id).disabled = !has);
+  document.getElementById('selName').textContent = has
+    ? `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m` : 'Nenhum item selecionado';
+}
+function save(){ localStorage.setItem('pib-montagem', JSON.stringify(build.items.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? build.items.indexOf(o.userData.sobre) : -1 })))); renderer.shadowMap.needsUpdate = true; }
+function rotateSel(delta){
+  const o = build.sel; if(!o) return;
+  if(o.userData.sobre){ o.rotation.y += delta; attach(o, o.userData.sobre); showOutline(o); save(); return; }   // bell on its table
+  const old = o.rotation.y, ox = o.position.x, oz = o.position.z, base = libOf(o).base;
+  const b0 = base ? obb(o) : null;                      // a crane turns about its base, not about the middle of its arm
+  o.rotation.y += delta;
+  if(b0){ const b1 = obb(o); o.position.x += b0.x - b1.x; o.position.z += b0.z - b1.z; }
+  const onNave = isFilm(libOf(o)) && o.position.y < STAGE_FLOOR_Y - 0.3;   // film equipment standing on the main floor
+  const fits = onNave ? naveFree(o, o.position.x, o.position.z) : footprintOK(o, o.position.x, o.position.z, o.position.y);
+  if(!fits){ o.rotation.y = old; o.position.x = ox; o.position.z = oz; }   // only if it still fits
+  if(isSupport(o)) carry(o);
+  showOutline(o); save();
+}
+function removeSel(){ const o = build.sel; if(!o) return; removeWithBells(o); select(null); save(); }   // a table takes its bells with it
+// 3D thumbnails in the card: one small renderer draws every library item in turn (turntable, ~20 fps)
+const TW = 240, TH = 180;
+const thumbs = new Map();
+const thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+thumbR.setSize(TW, TH, false); thumbR.toneMapping = THREE.ACESFilmicToneMapping; thumbR.outputColorSpace = THREE.SRGBColorSpace;
+const thumbScene = new THREE.Scene(); thumbScene.environment = daylightEnv(thumbR);
+thumbScene.add(new THREE.HemisphereLight('#fff8ee', '#b9ad9c', 0.6));
+const tSun = new THREE.DirectionalLight('#fff1dc', 2.4); tSun.position.set(3, 5, 4); thumbScene.add(tSun);
+const thumbCam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 100);
+const thumbPivot = new THREE.Group(); thumbScene.add(thumbPivot);
+let thumbLast = 0;
+async function prepareThumbs(){
+  for(const e of build.lib){ const t = thumbs.get(e.id); if(t && !t.model){ const tp = await template(e); t.model = tp.holder.clone(true); t.size = tp.size; } }
+}
+function drawThumbs(now, dt){
+  if(!build.active || document.getElementById('build').classList.contains('collapsed') || now - thumbLast < 50) return; thumbLast = now;
+  for(const t of thumbs.values()){
+    if(!t.model) continue;
+    if(t.spin) t.angle += 0.03;
+    thumbPivot.clear(); thumbPivot.add(t.model); t.model.rotation.y = t.angle;
+    const { w, h, d } = t.size, r = Math.hypot(w, h, d) / 2;
+    thumbCam.position.set(0, h * 0.55 + r * 0.6, r * 2.9); thumbCam.lookAt(0, h * 0.45, 0);
+    thumbR.render(thumbScene, thumbCam);
+    t.ctx.clearRect(0, 0, TW, TH); t.ctx.drawImage(thumbR.domElement, 0, 0);
+  }
+  thumbPivot.clear();
+}
+// library card: categories in a fixed order; each new item is filed under its category
+const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Equip. fixos', 'Equip. Film fixos', 'Cadeiras coral'];
+// side cards: every category belongs to one card (default: Instrumentos)
+const CARD_OF_CAT = { 'Equip. Film fixos': 'Equip. Film', 'Equip. fixos': 'Equip. Som' };
+const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
+const CARDS = ['Instrumentos', 'Equip. Film', 'Equip. Som'].sort(abc);
+let libCard = 'Instrumentos';
+const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
+const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
+const isChoir = e => catOf(e) === 'Cadeiras coral';
+const dimText = m => m ? `L ${fmtM(m.largura)} · A ${fmtM(m.altura)} · P ${fmtM(m.profundidade)} m` : '';   // Largura · Altura · Profundidade
+function renderLib(){
+  const el = document.getElementById('lib'); el.innerHTML = ''; thumbs.clear();
+  if(!build.lib.length){ el.innerHTML = '<div class="empty">Biblioteca vazia. Envie os arquivos 3D dos instrumentos e equipamentos, com as medidas reais, para montar a biblioteca.</div>'; return; }
+  document.getElementById('libTitle').textContent = libCard;
+  for(const cat of [...[...CATS].sort(abc), 'Outros']){
+    const list = build.lib.filter(e => catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
+    const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    for(const e of list){
+      const it = document.createElement('div'); it.className = 'item'; it.dataset.id = e.id;
+      it.title = `${e.nome} — ${dimText(e.medidas)}\nArraste até o palco · arraste na miniatura para girar`;
+      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}</b><button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
+      const cv2 = it.querySelector('canvas'); thumbs.set(e.id, { canvas: cv2, ctx: cv2.getContext('2d'), angle: 0.6, spin: true, entry: e });
+      const choir = isChoir(e);
+      if(choir) it.title = `${e.nome} — ${dimText(e.medidas)}\nClique para definir quantas pessoas vão estar no coral · ou arraste uma cadeira até o palco`;
+      cv2.addEventListener('pointerdown', ev => {                  // drag on the thumbnail = turn it around (inspect)
+        ev.preventDefault(); ev.stopPropagation(); const t = thumbs.get(e.id); t.spin = false; let x0 = ev.clientX, moved = 0;
+        cv2.setPointerCapture(ev.pointerId);
+        const mv = mv2 => { moved += Math.abs(mv2.clientX - x0); t.angle += (mv2.clientX - x0) * 0.02; x0 = mv2.clientX; };
+        const up = () => { cv2.removeEventListener('pointermove', mv); cv2.removeEventListener('pointerup', up); t.spin = true; if(choir && moved < 5) openCoro(e, it); };
+        cv2.addEventListener('pointermove', mv); cv2.addEventListener('pointerup', up);
+      });
+      const ed = it.querySelector('.edit');
+      ed.addEventListener('pointerdown', ev => ev.stopPropagation());
+      ed.addEventListener('click', ev => { ev.stopPropagation(); openDimEdit(e); });
+      it.addEventListener('pointerdown', ev => {
+        ev.preventDefault(); startNew(e, ev);
+        if(choir){ const x0 = ev.clientX, y0 = ev.clientY;              // a click (no drag out of the card) opens the choir window
+          addEventListener('pointerup', up => { if(Math.hypot(up.clientX - x0, up.clientY - y0) < 6 && overBuildCard(up.clientX, up.clientY)) openCoro(e, it); }, { once: true }); }
+      });
+      grid.appendChild(it);
+    }
+    el.appendChild(sec);
+  }
+  filterLib();
+  if(build.active) prepareThumbs();
+}
+// search: shows only the items whose name (or category) contains what was typed; accents and case are ignored
+const plain = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+function filterLib(){
+  const q = plain(document.getElementById("libSearch").value), el = document.getElementById("lib");
+  let shown = 0;
+  for(const sec of el.querySelectorAll(".cat")){
+    const cat = plain(sec.querySelector("small").textContent); let n = 0;
+    for(const it of sec.querySelectorAll(".item")){
+      const e = build.lib.find(x => x.id === it.dataset.id), hit = !q || plain(e && e.nome).includes(q) || cat.includes(q);
+      it.classList.toggle("off", !hit); if(hit) n++;
+    }
+    sec.classList.toggle("off", !n); shown += n;
+  }
+  let none = el.querySelector(".none");
+  if(q && !shown && build.lib.length){ if(!none){ none = document.createElement("div"); none.className = "empty none"; el.appendChild(none); } none.textContent = "Nenhum instrumento ou equipamento com esse nome."; }
+  else if(none) none.remove();
+  el.scrollTop = 0;
+}
+document.getElementById("libSearch").addEventListener("input", filterLib);
+document.getElementById("libSearch").addEventListener("keydown", ev => { if(ev.key === "Escape" && ev.target.value){ ev.target.value = ""; filterLib(); ev.stopPropagation(); } });
+// edit W / H / D of an instrument (saved in this browser; placed copies are resized too)
+const DIM_KEY = 'pib-biblioteca-medidas';
+let dimEntry = null;
+const dimIn = { w: document.getElementById('dimW'), h: document.getElementById('dimH'), d: document.getElementById('dimD') };
+function openDimEdit(e){
+  dimEntry = e; const m = e.medidas || { largura: 1, altura: 1, profundidade: 1 };
+  document.getElementById('dimName').textContent = e.nome;
+  dimIn.w.value = m.largura.toFixed(2); dimIn.h.value = m.altura.toFixed(2); dimIn.d.value = m.profundidade.toFixed(2);
+  for(const k in dimIn) dimIn[k].dataset.prev = dimIn[k].value;
+  document.getElementById('dimEdit').classList.add('open');
+}
+for(const k in dimIn) dimIn[k].addEventListener('input', () => {      // proportional: the other two follow
+  if(!document.getElementById('dimLock').checked) return;
+  const prev = parseFloat(dimIn[k].dataset.prev), now = parseFloat(dimIn[k].value);
+  if(!(prev > 0) || !(now > 0)) return; const f = now / prev;
+  for(const j in dimIn) if(j !== k){ dimIn[j].value = (parseFloat(dimIn[j].value) * f).toFixed(2); dimIn[j].dataset.prev = dimIn[j].value; }
+  dimIn[k].dataset.prev = dimIn[k].value;
+});
+async function setDims(e, m){
+  e.medidas = m; delete templates[e.id];
+  const over = JSON.parse(localStorage.getItem(DIM_KEY) || '{}');
+  over[e.id] = m; localStorage.setItem(DIM_KEY, JSON.stringify(over));          // always keep the last applied measure
+  fetch('salvar-medidas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: e.id, medidas: m }) })
+    .then(r => { if(r.ok){ delete over[e.id]; localStorage.setItem(DIM_KEY, JSON.stringify(over)); } }).catch(() => {});   // saved in the library file too
+  for(const o of build.items.filter(i => i.userData.libId === e.id)){          // replace placed copies at the same spot
+    const { x, y, z } = o.position, r = o.rotation.y, wasSel = build.sel === o;
+    scene.remove(o); build.items = build.items.filter(i => i !== o);
+    const n = await addItem(e, x, y, z, r); if(wasSel) select(n);
+    // keep the bell <-> table links: a resized bell stays on its table, a resized table keeps (and lifts) its bells
+    if(o.userData.sobre){ n.userData.sobre = o.userData.sobre; n.userData.local = o.userData.local; n.position.y = o.userData.sobre.position.y + o.userData.sobre.userData.size.h; }
+    for(const b of build.items.filter(i => i.userData.sobre === o)) b.userData.sobre = n;
+    if(isSupport(n)) carry(n);
+  }
+  save(); renderLib();
+}
+document.getElementById('dimApply').onclick = () => {
+  if(!dimEntry) return; const v = k => Math.max(0.05, parseFloat(dimIn[k].value) || 0);
+  setDims(dimEntry, { largura: v('w'), altura: v('h'), profundidade: v('d') });
+};
+document.getElementById('dimReset').onclick = () => { if(dimEntry && dimEntry.medidasOriginais){ setDims(dimEntry, { ...dimEntry.medidasOriginais }); openDimEdit(dimEntry); } };
+document.getElementById('dimClose').onclick = () => document.getElementById('dimEdit').classList.remove('open');
+// minimise the card: "‹" button or slide it to the left; the tab on the left edge brings it back
+const buildCard = document.getElementById('build');
+const setCollapsed = c => buildCard.classList.toggle('collapsed', c);
+document.getElementById('collapseBuild').onclick = () => setCollapsed(true);
+{ const tabs = document.getElementById('buildTabs');                 // one side tab per card, alphabetical
+  for(const c of CARDS){
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.card = c; b.textContent = c + ' ›'; b.title = 'Abrir ' + c;
+    b.onclick = () => {
+      const open = !buildCard.classList.contains('collapsed');
+      if(open && libCard === c){ setCollapsed(true); return; }               // the open card's own tab closes it
+      libCard = c; document.getElementById('libSearch').value = ''; renderLib(); setCollapsed(false); paintTabs();
+    };
+    tabs.appendChild(b);
+  }
+}
+function paintTabs(){ for(const b of document.querySelectorAll('#buildTabs button')) b.classList.toggle('on', b.dataset.card === libCard); }
+paintTabs();
+{ const head = document.getElementById('buildHead'); let sx = null;
+  head.addEventListener('pointerdown', ev => { if(ev.target.closest('button')) return; sx = ev.clientX; head.setPointerCapture(ev.pointerId); });
+  head.addEventListener('pointermove', ev => { if(sx === null) return; const dx = Math.min(0, ev.clientX - sx); buildCard.style.transform = `translateX(${dx}px)`; });
+  head.addEventListener('pointerup', ev => { if(sx === null) return; const dx = ev.clientX - sx; sx = null; buildCard.style.transform = ''; if(dx < -50) setCollapsed(true); });
+}
+// dragging: from the card the item follows the cursor (thumbnail ghost over the card, the 3D item over the scene);
+// it settles only where it fits on the stage. Invalid drop: a new item is cancelled, a placed one goes back.
+const ghost = document.getElementById('dragGhost');
+const FLOOR_PLANE = new THREE.Plane(new V3(0, 1, 0), -STAGE_FLOOR_Y), planeHit = new V3();
+const overBuildCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs')); };
+const overCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs, #layers, #hud, #pdfBtn, #coroBox')); };
+async function startNew(entry, ev){
+  const t = thumbs.get(entry.id);
+  ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';
+  ghost.querySelector('b').textContent = entry.nome;
+  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; ghost.classList.add('on');
+  document.documentElement.classList.add('dragging-item');
+  build.drag = { obj: null, isNew: true, entry, ok: false, last: null, pending: true, x: ev.clientX, y: ev.clientY };
+  controls.enabled = false;
+  if(needsSupport(entry)){ const te = build.lib.find(e => e.id === entry.precisaApoio); if(te) await template(te); }
+  const obj = await addItem(entry, 0, -50, 0); obj.visible = false;
+  if(!build.drag || !build.drag.pending){ scene.remove(obj); build.items = build.items.filter(i => i !== obj); return; }   // released before it loaded
+  build.drag.obj = obj; build.drag.pending = false; select(obj); moveDrag(build.drag.x, build.drag.y);
+}
+function moveDrag(cx, cy){
+  const dr = build.drag; if(!dr) return; dr.x = cx; dr.y = cy;
+  if(dr.isNew){ ghost.style.left = cx + 'px'; ghost.style.top = cy + 'px'; }
+  if(!dr.obj) return;
+  if(dr.isNew && overCard(cx, cy)){ dr.obj.visible = false; showOutline(null); ghost.classList.add('on'); dr.ok = false; return; }
+  if(!dr.isNew){
+    const ret = overBuildCard(cx, cy);
+    if(ret){
+      if(!dr.returning){                                              // entering the card: becomes a thumbnail to put back
+        const t = thumbs.get(dr.obj.userData.libId);
+        ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';
+        ghost.querySelector('b').textContent = 'Recolher ' + dr.obj.userData.nome;
+        buildCard.classList.add('returning');
+      }
+      dr.returning = true; dr.obj.visible = false; showOutline(null);
+      ghost.style.left = cx + 'px'; ghost.style.top = cy + 'px'; ghost.classList.add('on'); return;
+    }
+    if(dr.returning){ dr.returning = false; buildCard.classList.remove('returning'); dr.obj.visible = true; }
+  }
+  ghost.classList.remove('on');
+  const ent = dr.isNew ? dr.entry : libOf(dr.obj);
+  if(needsSupport(ent)){ bellDrag(dr, cx, cy, ent); return; }
+  const p = pointerOnStage(cx, cy);
+  const gx = dr.grab ? dr.grab.x : 0, gz = dr.grab ? dr.grab.z : 0;
+  if(p){
+    const x = p.x - gx, z = p.z - gz, y = surfaceAt(x, z);
+    if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
+    if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step
+    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z)){
+      dr.obj.position.set(x, y, z); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; if(isSupport(dr.obj)) carry(dr.obj); showOutline(dr.obj, true); return;
+    }
+  }
+  ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera);
+  if(!p && isFilm(ent)){                          // film equipment: also on the main floor, in front of / between the seats
+    FLOOR_PLANE.constant = -NAVE_Y;
+    if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){
+      const x = planeHit.x - gx, z = planeHit.z - gz;
+      if(dr.isNew) dr.obj.rotation.y = facingStage(ent, x, z);              // on the floor a camera looks at the stage
+      dr.obj.position.set(x, NAVE_Y, z); dr.obj.visible = true;
+      if(naveFree(dr.obj, x, z)){ dr.ok = true; dr.last = new V3(x, NAVE_Y, z); dr.lastRot = dr.obj.rotation.y; showOutline(dr.obj, true); return; }
+      dr.ok = false; showOutline(dr.obj, false); return;
+    }
+  }
+  // not a valid spot: keep following the mouse (on the stage-floor level), red outline
+  const yLevel = dr.last ? dr.last.y : STAGE_FLOOR_Y; FLOOR_PLANE.constant = -yLevel;
+  if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){
+    dr.obj.position.set(planeHit.x - gx, yLevel, planeHit.z - gz); dr.obj.visible = true;
+    if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, dr.obj.position.x, dr.obj.position.z);
+    if(isSupport(dr.obj)) carry(dr.obj);
+  }
+  dr.ok = false; showOutline(dr.obj, false);
+}
+function chairFree(obj, ent, x, y, z){           // choir chairs: no overlap with other items, no wall through them
+  const me = { x, z, r: obj.rotation.y, w: obj.userData.size.w / 2, d: obj.userData.size.d / 2 }, ch = isChoir(ent);
+  for(const o of build.items){ if(o === obj || !o.visible || (!ch && !isChoir(libOf(o)))) continue; if(Math.abs(o.position.y - y) > 1.2) continue; if(obbHit(me, obb(o))) return false; }
+  return !ch || chairClear(x, y, z, obj.rotation.y, obj.userData.size);
+}
+function bellDrag(dr, cx, cy, ent){
+  const sz = dr.obj.userData.size; tableGhost.visible = false; dr.support = null; dr.autoTable = null;
+  const hit = pointerOnSupport(cx, cy);
+  if(hit){                                                                // over a table: sit on its top
+    const q = clampOnTop(hit.t, hit.point.x, hit.point.z, sz.w, sz.d);
+    dr.obj.position.set(q.x, hit.t.position.y + hit.t.userData.size.h, q.z);
+    if(dr.isNew) dr.obj.rotation.y = facingAudience(ent, q.x, q.z);
+    dr.obj.visible = true; dr.ok = true; dr.support = hit.t; showOutline(dr.obj, true); return;
+  }
+  const te = build.lib.find(e => e.id === ent.precisaApoio), tt = te && templates[te.id];
+  const p = pointerOnStage(cx, cy);
+  if(p && tt){                                                            // over the stage floor: its table comes with it
+    const y = surfaceAt(p.x, p.z), rot = facingAudience(te, p.x, p.z), proxy = { userData: { size: tt.size }, rotation: { y: rot } };
+    if(y !== null && footprintOK(proxy, p.x, p.z, y)){
+      dr.obj.position.set(p.x, y + tt.size.h, p.z); dr.obj.rotation.y = facingAudience(ent, p.x, p.z); dr.obj.visible = true; dr.ok = true;
+      dr.autoTable = { entry: te, x: p.x, y, z: p.z, rot };
+      tableGhost.visible = true; tableGhost.position.set(p.x, y, p.z); tableGhost.rotation.y = rot; tableGhost.scale.set(tt.size.w, tt.size.h, tt.size.d);
+      showOutline(dr.obj, true); return;
+    }
+  }
+  ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera);
+  FLOOR_PLANE.constant = -STAGE_FLOOR_Y;
+  if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){ dr.obj.position.set(planeHit.x, STAGE_FLOOR_Y, planeHit.z); dr.obj.visible = true; }
+  dr.ok = false; showOutline(dr.obj, false);
+}
+async function endDrag(){
+  const dr = build.drag; if(!dr) return; build.drag = null; controls.enabled = build.active; tableGhost.visible = false;
+  ghost.classList.remove('on'); document.documentElement.classList.remove('dragging-item');
+  buildCard.classList.remove('returning');
+  if(!dr.obj){ return; }                                                  // still loading: startNew cleans up
+  if(dr.returning){                                                       // dropped on the card: put it back (remove from the stage)
+    removeWithBells(dr.obj); select(null); save(); return;               // a table goes back with its bells
+  }
+  if(!dr.ok){
+    if(dr.isNew){ scene.remove(dr.obj); build.items = build.items.filter(i => i !== dr.obj); select(null); return; }
+    if(dr.last){ dr.obj.position.copy(dr.last); if(dr.lastRot !== undefined) dr.obj.rotation.y = dr.lastRot; }   // back to its last valid spot
+    if(isSupport(dr.obj)) carry(dr.obj);
+  } else if(dr.autoTable){                                               // bell dropped on the floor: create its table under it
+    const a = dr.autoTable, t = await addItem(a.entry, a.x, a.y, a.z, a.rot); attach(dr.obj, t);
+  } else if(dr.support){ attach(dr.obj, dr.support); }
+  showOutline(dr.obj, true); save();
+}
+renderer.domElement.addEventListener('pointerdown', ev => {           // capture: runs before OrbitControls
+  if(!build.active || ev.button !== 0) return;
+  ndcB.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
+  let h = rcB.intersectObjects(build.items, true)[0];
+  if(!h){                                       // open pieces (table, drum kit): a click inside the item's volume grabs it too
+    let best = null, bd = 1e9; const pt = new V3();
+    for(const o of build.items){ if(!o.visible) continue; if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = { object: o, point: pt.clone() }; } } }
+    h = best;
+  }
+  if(h){
+    let o = h.object; while(o.parent && !build.items.includes(o)) o = o.parent;
+    controls.enabled = false; select(o);
+    // grab offset from where the click touched the item itself (a ray to the floor would pass behind it)
+    build.drag = { obj: o, isNew: false, ok: true, last: o.position.clone(), lastRot: o.rotation.y, grab: needsSupport(libOf(o)) ? null : new V3(h.point.x - o.position.x, 0, h.point.z - o.position.z) };
+    document.documentElement.classList.add('dragging-item');
+  } else if(!ev.shiftKey) select(null);
+}, { capture: true });
+addEventListener('pointermove', ev => { if(build.drag) moveDrag(ev.clientX, ev.clientY); });
+addEventListener('pointerup', endDrag);
+addEventListener('keydown', ev => {
+  if(!build.active || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;   // typing in a field never moves or removes items
+  if(ev.key === 'r' || ev.key === 'R') rotateSel((ev.shiftKey ? -1 : 1) * Math.PI / 12);
+  else if(ev.key === 'Delete' || ev.key === 'Backspace') removeSel();
+  else if(ev.key === 'Escape') select(null);
+});
+document.getElementById('rotL').onclick = () => rotateSel(-Math.PI / 12);
+document.getElementById('rotR').onclick = () => rotateSel(Math.PI / 12);
+document.getElementById('rot90').onclick = () => rotateSel(Math.PI / 2);
+document.getElementById('del').onclick = removeSel;
+document.getElementById('clearAll').onclick = () => { if(!build.items.length || !confirm('Remover todos os itens do palco?')) return; build.items.forEach(o => scene.remove(o)); build.items = []; select(null); save(); };
+// enter / leave
+function enterBuild(){
+  if(pov.active) exitPov(); orbit.release();
+  build.active = true; document.body.classList.add('building'); if(lenis) lenis.stop(); document.documentElement.style.overflow = 'hidden';
+  controls.target.set(-0.6, 2.2, -14.5); camera.position.set(-0.6, 12, -38); controls.enabled = true; controls.update();
+  document.getElementById('buildBtn').textContent = 'Montando palco';
+  prepareThumbs();
+  setTimeout(() => loadTiers(), 1500);
+}
+function exitBuild(){
+  measure.group.visible = false;
+  build.active = false; controls.enabled = false; select(null); document.body.classList.remove('building');
+  document.documentElement.style.overflow = ''; if(lenis) lenis.start();
+  document.getElementById('buildBtn').textContent = 'Montar palco';
+}
+document.getElementById('buildBtn').onclick = () => build.active ? exitBuild() : enterBuild();
+document.getElementById('exitBuild').onclick = exitBuild;
+// library + saved set-up
+try { build.lib = await (await fetch('data/biblioteca.json', { cache: 'no-store' })).json(); } catch(e){ build.lib = []; }
+{ const over = JSON.parse(localStorage.getItem('pib-biblioteca-medidas') || '{}');
+  for(const e of build.lib){ if(e.medidas && !e.medidasOriginais) e.medidasOriginais = { ...e.medidas }; if(over[e.id]) e.medidas = over[e.id]; } }
+renderLib();
+try {
+  const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
+  for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); });
+} catch(e){}
+/* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
+   Stage: the SKP dimensions of the elliptical stage ("28,00 m" wide, "10,50 m" deep).
+   Instrument: its L x P, and the free distance from each side of its footprint (left / right along the stage
+   width, front toward the audience, back toward the steps) to where that floor level ends: the stage edge or the
+   start of a step. Measured on the model by sampling the stage surface; updated live while moving / rotating. */
+const measure = { on: false, group: new THREE.Group(), key: '', last: 0 };
+scene.add(measure.group);
+const M_RED = new THREE.LineBasicMaterial({ color: '#d62a1a', depthTest: false, transparent: true });
+const M_ORANGE = new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true });
+const coneGeo = new THREE.ConeGeometry(0.07, 0.2, 10).translate(0, -0.1, 0);
+const coneMat = new THREE.MeshBasicMaterial({ color: '#d62a1a', depthTest: false, transparent: true });
+function mLabel(text, pos, cls){
+  const el = document.createElement('div'); el.className = 'mdim' + (cls ? ' ' + cls : ''); el.textContent = text;
+  const o = new CSS2DObject(el); o.position.copy(pos); measure.group.add(o); return o;
+}
+function mArrow(a, b, mat = M_RED, heads = true){
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), mat); l.renderOrder = 30; measure.group.add(l);
+  if(!heads) return;
+  const dir = b.clone().sub(a).normalize();
+  for(const [p, d] of [[b, dir], [a, dir.clone().negate()]]){
+    const c = new THREE.Mesh(coneGeo, coneMat); c.position.copy(p); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().negate()); c.renderOrder = 30; measure.group.add(c);
+  }
+}
+function clearMeasure(){ for(const c of measure.group.children.slice()){ measure.group.remove(c); if(c.geometry && c.geometry !== coneGeo) c.geometry.dispose(); } }
+// free distance on the same floor level, from (x, z) along (dx, dz)
+function freeDistance(x, z, y, dx, dz, blocks = []){       // stops at the edge of the level, a step, or another instrument
+  const inBlock = (px, pz) => blocks.some(b => px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1);
+  const same = (px, pz) => { if(inBlock(px, pz)) return false; const h = surfaceAt(px, pz, y + 0.6); return h !== null && Math.abs(h - y) < 0.06; };
+  const max = 25; let d = 0, step = 0.25;
+  if(!same(x + dx * 0.02, z + dz * 0.02)) return 0;
+  while(d < max && same(x + dx * (d + step), z + dz * (d + step))) d += step;
+  let lo = d, hi = Math.min(d + step, max);
+  for(let i = 0; i < 7; i++){ const m = (lo + hi) / 2; if(same(x + dx * m, z + dz * m)) lo = m; else hi = m; }
+  return lo;
+}
+function footprintBox(o){
+  const { w, d } = o.userData.size, a = o.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  const xs = [], zs = [];
+  for(const [u, v] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]){ xs.push(o.position.x + u*c + v*sn); zs.push(o.position.z - u*sn + v*c); }
+  return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+}
+function rebuildMeasure(){
+  clearMeasure();
+  // stage size: the SKP dimensions of the elliptical stage
+  for(const txt of ['28,00 m', '10,50 m']){
+    const c = cotas.find(k => k.text === txt); if(!c) continue;
+    const a = skp(c.start).add(skp(c.offset)), b = skp(c.end).add(skp(c.offset)); a.y = b.y = STAGE_FLOOR_Y + 0.02;
+    mArrow(a, b, M_ORANGE); mLabel('Palco ' + txt, a.clone().add(b).multiplyScalar(0.5), 'stage');
+  }
+  // choir chairs: no measures of their own (faster); they still count as obstacles for the instruments
+  const measured = o => o.visible && !isChoir(libOf(o));
+  const targets = build.sel && build.items.includes(build.sel) && measured(build.sel) ? [build.sel] : build.items.filter(measured);
+  for(const o of build.items.filter(measured)){
+    const { w, d, h } = o.userData.size;
+    mLabel(`${o.userData.nome} · L ${fmtM(w)} × P ${fmtM(d)} m`, o.position.clone().add(new V3(0, h + 0.25, 0)), 'item');
+  }
+  for(const o of targets){
+    const y = o.position.y, f = footprintBox(o), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2, ly = y + 0.06;
+    const blocks = build.items.filter(i => i !== o && i.visible && Math.abs(i.position.y - y) < 0.06).map(footprintBox);   // other instruments on the same level
+    const sides = [
+      ['esq.',   f.x0, cz, -1,  0],   // along the stage width
+      ['dir.',   f.x1, cz,  1,  0],
+      ['frente', cx, f.z0,  0, -1],   // toward the audience
+      ['fundo',  cx, f.z1,  0,  1],   // toward the steps
+    ];
+    for(const [name, sx, sz, dx, dz] of sides){
+      const dist = freeDistance(sx, sz, y, dx, dz, blocks); if(dist < 0.02) continue;
+      const a = new V3(sx, ly, sz), b = new V3(sx + dx * dist, ly, sz + dz * dist);
+      mArrow(a, b); mLabel(fmtM(dist) + ' m', a.clone().add(b).multiplyScalar(0.5));
+    }
+  }
+}
+function updateMeasure(now){
+  const show = build.active && measure.on; measure.group.visible = show;
+  if(!show) return;
+  const key = build.items.map(o => [o.position.x, o.position.z, o.position.y, o.rotation.y, o.userData.size.w, o.userData.size.d, o.visible].map(v => typeof v === 'number' ? v.toFixed(2) : v).join(',')).join('|')
+            + '|' + (build.sel ? build.items.indexOf(build.sel) : -1) + '|' + platformOn;
+  if(key === measure.key || now - measure.last < 120) return;
+  measure.key = key; measure.last = now; rebuildMeasure();
+}
+document.getElementById('measureBtn').onclick = () => {
+  measure.on = !measure.on; measure.key = '';
+  document.getElementById('measureBtn').classList.toggle('on', measure.on);
+  if(!measure.on) clearMeasure();
+};
+
+/* ---------- "Gerar PDF": 4K top view of the stage (without the screen) + list of the items on it ----------
+   Orthographic camera straight down over the stage, audience at the bottom of the image (as seen from the seats).
+   The screen (SKP material Plastic_02_1K2 and the telão image), selection outline and measure lines are hidden
+   only for this one frame. The PDF is A4 landscape: title, the image, then a legend with name x quantity. */
+const SHOT_W = 3840, SHOT_H = 2160, SHOT_CX = -0.6, SHOT_CZ = -15.6, SHOT_HALF_W = 21;   // frame: 42 m wide, centred on the stage
+function topShot(){
+  const hh = SHOT_HALF_W * SHOT_H / SHOT_W;
+  const H_CAM = 400, cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(hh / H_CAM)), SHOT_W / SHOT_H, H_CAM - 30, H_CAM + 10);
+  cam.position.set(SHOT_CX, H_CAM, SHOT_CZ); cam.up.set(0, 0, 1); cam.lookAt(SHOT_CX, 0, SHOT_CZ);   // 400 m up, narrow lens: practically a plan view
+  const hidden = [], hide = o => { if(o && o.visible){ o.visible = false; hidden.push(o); } };
+  model.traverse(o => { if(o.isMesh && o.material && o.material.name === SCREEN) hide(o); });
+  [window.TELAO, outline, tableGhost, measure.group, world].forEach(hide);
+  const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), cutWas = cut.constant;
+  cut.constant = 11;                                             // roof off
+  const fogWas = scene.fog; scene.fog = null;                     // the shot camera is 400 m up: no distance fog
+  renderer.setPixelRatio(1); renderer.setSize(SHOT_W, SHOT_H, false);
+  renderer.shadowMap.needsUpdate = true;
+  if(AO.on){                                                     // same AO as on screen, full quality, at 4K
+    const camWas = aoPass.camera, stillWas = AO.still; aoPass.camera = cam; aoQuality(true);
+    composer.setPixelRatio(1); composer.setSize(SHOT_W, SHOT_H); composer.render(0);
+    aoPass.camera = camWas; AO.still = null; aoQuality(stillWas);
+  } else renderer.render(scene, cam);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+  hidden.forEach(o => o.visible = true); cut.constant = cutWas; scene.fog = fogWas;
+  renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); renderer.shadowMap.needsUpdate = true;
+  composer.setPixelRatio(pr); composer.setSize(size.x, size.y);
+  return url;
+}
+/* legend of the PDF, in three groups (one per side card): Instrumentos, Equip. Film, Equip. Som, each with name x quantity.
+   The instruments are also numbered on the image and listed with their distance to the edge of the stage on each side
+   (front, left, right, back as seen from the audience, i.e. as the image is printed). */
+const LEGEND_CARDS = ['Instrumentos', 'Equip. Film', 'Equip. Som'];          // order of the PDF legend
+function stageLegend(){                                          // { card: [[name, quantity], ...] }, alphabetical
+  const groups = {};
+  for(const o of build.items){
+    if(!o.parent || !o.visible) continue;
+    const g = groups[cardOf(libOf(o))] || (groups[cardOf(libOf(o))] = new Map()), n = o.userData.nome;
+    g.set(n, (g.get(n) || 0) + 1);
+  }
+  const out = {}; for(const c of LEGEND_CARDS) out[c] = [...(groups[c] || [])].sort((a, b) => abc(a[0], b[0]));
+  return out;
+}
+function stageDistances(o){                                      // metres from the footprint to the edge of the level it stands on
+  const f = footprintBox(o), cx = (f.x0 + f.x1) / 2, cz = (f.z0 + f.z1) / 2, y = o.position.y;
+  return {                                                       // the audience is at -z; seen from it, its left is +x
+    frente: freeDistance(cx, f.z0, y, 0, -1),
+    esquerda: freeDistance(f.x1, cz, y, 1, 0),
+    direita: freeDistance(f.x0, cz, y, -1, 0),
+    fundo: freeDistance(cx, f.z1, y, 0, 1),
+  };
+}
+function legendInstruments(){                                    // the instruments to number: alphabetical, then left to right on the image
+  return build.items.filter(o => o.parent && o.visible && cardOf(libOf(o)) === 'Instrumentos' && !isChoir(libOf(o)))
+    .sort((a, b) => abc(a.userData.nome, b.userData.nome) || (b.position.x - a.position.x));
+}
+async function gerarPdf(asBlob = false){                     // asBlob: return the file instead of downloading it (tests)
+  const btn = document.getElementById('pdfBtn'); if(btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Gerando PDF…';
+  try{
+    const { jsPDF } = await import('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm');
+    const img = topShot(), groups = stageLegend(), inst = legendInstruments();
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const PW = 297, PH = 210, M = 10, IW = PW - 2 * M, IH = IW * SHOT_H / SHOT_W, now = new Date();
+    const head = () => {
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(30); doc.text('PIB — Templo 2026 · Montagem do palco', M, 13);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(110);
+      doc.text(`Vista de topo · ${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`, PW - M, 13, { align: 'right' });
+    };
+    head();
+    const iy = 17; doc.addImage(img, 'JPEG', M, iy, IW, IH, undefined, 'NONE');
+    // numbers on the image: the shot looks straight down, audience at the bottom, so scene -x is to the right
+    const HH = SHOT_HALF_W * SHOT_H / SHOT_W;
+    inst.forEach((o, i) => {
+      const px = M + IW / 2 + (SHOT_CX - o.position.x) / (2 * SHOT_HALF_W) * IW;
+      const py = iy + IH / 2 - (o.position.z - SHOT_CZ) / (2 * HH) * IH;
+      if(px < M || px > M + IW || py < iy || py > iy + IH) return;
+      doc.setFillColor(226, 84, 31); doc.circle(px, py - 3.2, 1.9, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 5.5 : 6.5); doc.setTextColor(255);
+      doc.text(String(i + 1), px, py - 3.2, { align: 'center', baseline: 'middle' });
+    });
+    // summary: one column per card, "quantity x name"; under the image if it fits there, otherwise at the top of page 2
+    const CW = IW / LEGEND_CARDS.length, LH = 4.3, rows = Math.max(1, ...LEGEND_CARDS.map(c => groups[c].length));
+    const summary = y => {
+      LEGEND_CARDS.forEach((c, k) => {
+        const list = groups[c], tot = list.reduce((s, [, q]) => s + q, 0), x = M + k * CW;
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(226, 84, 31);
+        doc.text(`${c}${tot ? ` (${tot})` : ""}`, x, y);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(30);
+        if(!list.length){ doc.setTextColor(130); doc.text("Nenhum item.", x, y + LH + 0.5); }
+        list.forEach(([nome, q], r) => doc.text(`${q} × ${nome}`, x, y + (r + 1) * LH + 0.5, { maxWidth: CW - 4 }));
+      });
+      return y + (rows + 1) * LH + 4;
+    };
+    const sy = iy + IH + 6, summaryHere = sy + rows * LH < PH - 6;
+    if(summaryHere) summary(sy);
+    let pageY = 24;
+    if(!summaryHere || inst.length){ doc.addPage(); head(); }
+    if(!summaryHere) pageY = summary(pageY);
+    // instruments: number, name and distance to the stage edge on each side
+    if(inst.length){
+      let ty = pageY;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30);
+      doc.text('Instrumentos — distância até a borda do palco', M, ty);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110);
+      doc.text('Medido da borda do instrumento até a borda do nível onde ele está (palco ou degrau). Lados vistos da plateia, como na imagem. O número é o mesmo da imagem.', M, ty + 5);
+      const colX = [M, M + 12, M + 110, M + 140, M + 175, M + 210, M + 240], heads = ['Nº', 'Instrumento', 'Onde', 'Frente', 'Lateral esq.', 'Lateral dir.', 'Fundo'];
+      const header = yy => {
+        doc.setFillColor(235, 230, 222); doc.rect(M, yy - 4, IW, 6, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(30);
+        heads.forEach((h, k) => doc.text(h, colX[k], yy));
+      };
+      ty += 13; header(ty); ty += 6;
+      const m = v => v < 0.02 ? 'encostado' : fmtM(v) + ' m';
+      inst.forEach((o, i) => {
+        if(ty > PH - 10){ doc.addPage(); head(); ty = 24; header(ty); ty += 6; }
+        const d = stageDistances(o), lvl = Math.abs(o.position.y - STAGE_FLOOR_Y) < 0.06 ? 'Palco' : 'Degrau';
+        doc.setFont('helvetica', 'bold'); doc.setTextColor(226, 84, 31); doc.text(String(i + 1), colX[0], ty);
+        doc.setFont('helvetica', 'normal'); doc.setTextColor(30);
+        [o.userData.nome, lvl, m(d.frente), m(d.esquerda), m(d.direita), m(d.fundo)].forEach((t, k) => doc.text(t, colX[k + 1], ty, { maxWidth: colX[k + 2] ? colX[k + 2] - colX[k + 1] - 3 : 40 }));
+        if(i % 2 === 0){ doc.setDrawColor(225); doc.line(M, ty + 1.6, M + IW, ty + 1.6); }
+        ty += 5;
+      });
+    }
+    if(asBlob === true) return doc.output("blob");
+    doc.save(`palco-pib-${now.toISOString().slice(0, 10)}.pdf`);
+  } catch(err){
+    console.error(err); alert('Não foi possível gerar o PDF: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Gerar PDF';
+  }
+}
+document.getElementById('pdfBtn').onclick = () => gerarPdf();
+/* choir: clicking a "Cadeiras coral" item opens a small window to set how many people sing; "Aplicar" replaces the
+   choir chairs with that many, side by side along the curved tiers behind the stage (first tier first). The tier edges
+   are read from the stage geometry itself (surfaceAt), never assumed. Afterwards each chair is a normal item. */
+const TIER_C = new V2(-0.6, -22);                 // rays from the stage front, on the stage axis, out to the tiers
+const CHAIR_GAP = 0.06, ROW_PITCH = 0.9;          // gap between chairs in a row; row spacing on the top platform
+let tierCache = null, tierMesh = null;
+const rcT = new THREE.Raycaster();
+function tierAt(x, z){                            // same as surfaceAt, on a small copy of just the flat stage/tier faces (fast)
+  if(!tierMesh){
+    const out = [], v = [new V3(), new V3(), new V3()], e1 = new V3(), e2 = new V3(), n = new V3();
+    for(const m of walkMeshes){
+      const g = m.geometry, p = g.attributes.position, idx = g.index, cnt = idx ? idx.count : p.count; m.updateMatrixWorld();
+      for(let i = 0; i < cnt; i += 3){
+        for(let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(m.matrixWorld);
+        n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])); const L = n.length();
+        if(!L || Math.abs(n.y) / L < 0.9) continue;
+        if(Math.max(v[0].x, v[1].x, v[2].x) < -24 || Math.min(v[0].x, v[1].x, v[2].x) > 24 || Math.max(v[0].z, v[1].z, v[2].z) < -26 || Math.min(v[0].z, v[1].z, v[2].z) > -2) continue;
+        const y = v[0].y; if(y < 1.3 || y > 3.4) continue;
+        for(const q of v) out.push(q.x, q.y, q.z);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+    tierMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  }
+  rcT.set(new V3(x, 9, z), DOWN); rcT.far = 12;
+  const h = rcT.intersectObject(tierMesh, false).find(h => STAGE_REGION.containsPoint(h.point));
+  return h ? h.point.y : null;
+}
+/* walls: a copy of the visible building geometry around the stage (no glass, no screen, no hidden layers).
+   A chair may not cut through it, and must see the stage: one hidden in a recess behind a wall is not a choir seat. */
+let wallMesh = null;
+function wallGeo(){
+  if(wallMesh) return wallMesh;
+  const CELL = 1.5, cells = {}, v = new V3(), skip = o => { for(let p = o; p; p = p.parent) if(!p.visible) return true; return false; };
+  model.traverse(m => {
+    if(!m.isMesh || skip(m) || /^_000_Plataforma|^PERSON/.test(m.name)) return;
+    const mn = (Array.isArray(m.material) ? m.material : [m.material]).map(x => x && x.name || '').join(' ');
+    if(/glass|vidro/i.test(mn) || mn.includes(SCREEN)) return;
+    m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+    if(bb.max.x < -26 || bb.min.x > 26 || bb.max.z < -30 || bb.min.z > 2 || bb.max.y < 1.4 || bb.min.y > 8) return;
+    const g = m.geometry, p = g.attributes.position, idx = g.index, cnt = idx ? idx.count : p.count, t = [];
+    for(let i = 0; i < cnt; i += 3){
+      t.length = 0; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for(let k = 0; k < 3; k++){ v.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(m.matrixWorld); t.push(v.x, v.y, v.z);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+      if(x1 < -26 || x0 > 26 || z1 < -30 || z0 > 2 || y1 < 1.4 || y0 > 8) continue;
+      for(let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for(let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++){
+        const k = cx + ',' + cz; (cells[k] || (cells[k] = [])).push(...t); }
+    }
+  });
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });            // small pieces: a ray only tests the pieces it passes
+  wallMesh = Object.values(cells).map(a => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return new THREE.Mesh(g, mat); });
+  return wallMesh;
+}
+const rcW = new THREE.Raycaster(), SEE_STAGE = [new V3(-0.6, 2.6, -24), new V3(-8.6, 2.6, -21), new V3(7.4, 2.6, -21)];   // centre and both sides of the stage front
+const SEEN_FROM = [new V3(-0.6, 1.7, -40), new V3(-15, 1.7, -34), new V3(14, 1.7, -34)];   // middle and both sides of the main-floor seats
+function chairClear(x, y, z, rot, size){          // no wall through the chair, and the seated singer sees the stage
+  const W = wallGeo(), c = Math.cos(rot), sn = Math.sin(rot), w = size.w / 2 - 0.02, d = size.d / 2 - 0.02;
+  const P = [[-w,-d],[w,-d],[w,d],[-w,d],[0,-d],[0,d],[-w,0],[w,0],[0,0]].map(([u, v]) => new V3(x + u*c + v*sn, 0, z - u*sn + v*c));
+  for(const q of P){ rcW.set(new V3(q.x, y + 0.95, q.z), DOWN); rcW.far = 0.9; if(rcW.intersectObjects(W, false).length) return false; }   // something inside the volume
+  const dir = new V3();
+  for(const h of [0.25, 0.75]) for(const [i, j] of [[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]]){                // a wall crossing the chair
+    const a = P[i].clone().setY(y + h), b = P[j].clone().setY(y + h), L = a.distanceTo(b);
+    rcW.set(a, dir.subVectors(b, a).normalize()); rcW.far = L; if(rcW.intersectObjects(W, false).length) return false;
+  }
+  const eye = new V3(x, y + 1.25, z);
+  for(const T of SEE_STAGE){                      // the seated singer sees the centre and both sides of the stage front
+    rcW.set(eye, dir.subVectors(T, eye).normalize()); rcW.far = eye.distanceTo(T);
+    const hit = rcW.intersectObjects(W, false)[0];
+    if(hit && !(hit.point.y < y - 0.05 && hit.distance > 1.2)) return false;     // only lower steps in front may be crossed
+  }
+  const seat = new V3(x, y + 0.45, z);
+  for(const A of SEEN_FROM){                      // and the chair is seen from the seats: none tucked away behind a wall
+    rcW.set(seat, dir.subVectors(A, seat).normalize()); rcW.far = seat.distanceTo(A);
+    if(rcW.intersectObjects(W, false).some(h => h.point.z > -22.5)) return false;  // walls of the stage area only (not people in the seats)
+  }
+  return true;
+}
+// oriented footprints: true when two items overlap (2 cm margin)
+function obb(o){                              // the footprint on the floor; for a crane only its base ("base" in the library), the arm passes overhead
+  const b = libOf(o).base;
+  if(!b) return { x: o.position.x, z: o.position.z, r: o.rotation.y, w: o.userData.size.w / 2, d: o.userData.size.d / 2 };
+  const a = o.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  return { x: o.position.x + b.x*c + b.z*sn, z: o.position.z - b.x*sn + b.z*c, r: a, w: b.largura / 2, d: b.profundidade / 2 };
+}
+function obbHit(A, B, m = 0.02){
+  const ax = (r) => [[Math.cos(r), -Math.sin(r)], [Math.sin(r), Math.cos(r)]];          // local x and z axes in the plane
+  const corners = Q => { const [ux, uz] = ax(Q.r); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i, j]) => [Q.x + ux[0]*i*Q.w + uz[0]*j*Q.d, Q.z + ux[1]*i*Q.w + uz[1]*j*Q.d]); };
+  const ca = corners(A), cb = corners(B);
+  for(const n of [...ax(A.r), ...ax(B.r)]){
+    const pa = ca.map(p => p[0]*n[0] + p[1]*n[1]), pb = cb.map(p => p[0]*n[0] + p[1]*n[1]);
+    if(Math.max(...pa) + m <= Math.min(...pb) || Math.max(...pb) + m <= Math.min(...pa)) return false;
+  }
+  return true;
+}
+function tierLevels(){                            // stage floor + each tier height, from the geometry along the axis
+  const hs = [];
+  for(let s = 8; s < 20; s += 0.05){ const y = tierAt(TIER_C.x, TIER_C.y + s); if(y !== null && !hs.some(h => Math.abs(h - y) < 0.03)) hs.push(y); }
+  return hs.sort((a, b) => a - b);
+}
+let tierLoading = null;
+function loadTiers(){                             // each tier's front edge as a polyline (angle order); read in small steps so the page never freezes
+  if(tierCache) return Promise.resolve(tierCache);
+  return tierLoading || (tierLoading = (async () => {
+    const H = tierLevels(), lv = y => y === null ? -1 : H.findIndex(h => Math.abs(h - y) < 0.03);
+    const edges = H.map(() => []);
+    for(let deg = -80; deg <= 80; deg += 2){
+      if(deg % 16 === 0) await new Promise(r => setTimeout(r, 0));
+      const a = THREE.MathUtils.degToRad(deg), dx = Math.sin(a), dz = Math.cos(a), at = s => lv(tierAt(TIER_C.x + dx * s, TIER_C.y + dz * s));
+      let prev = at(9);
+      for(let s = 9.15; s < 21; s += 0.15){
+        const l = at(s); if(l <= prev || l < 1){ if(l >= 0) prev = Math.max(prev, l); continue; }
+        let lo = s - 0.15, hi = s; for(let k = 0; k < 6; k++){ const m = (lo + hi) / 2; if(at(m) >= l) hi = m; else lo = m; }
+        if(!edges[l].length || edges[l][edges[l].length - 1].deg !== deg) edges[l].push({ deg, p: new V2(TIER_C.x + dx * hi, TIER_C.y + dz * hi) });
+        prev = l;
+      }
+    }
+    return (tierCache = { H, edges });
+  })());
+}
+const tierEdges = () => tierCache;
+function offsetLine(pts, off){                    // polyline moved "off" metres along its normal (+ = towards the back)
+  return pts.map((q, i) => {
+    const a = pts[Math.max(0, i - 1)].p, b = pts[Math.min(pts.length - 1, i + 1)].p, t = b.clone().sub(a).normalize();
+    let n = new V2(-t.y, t.x); if(n.dot(q.p.clone().sub(TIER_C)) < 0) n.negate();
+    return { p: q.p.clone().addScaledVector(n, off), n };
+  });
+}
+// a chair moved onto a tier turns with the tier (front of the chair to the front of the step)
+function tierRot(x, z, entry){
+  if(!tierCache || !isFinite(x)) return null; let best = null, bd = 1e9;
+  for(let l = 1; l < tierCache.edges.length; l++){ const E = tierCache.edges[l];
+    for(let i = 0; i < E.length; i++){ const d = (E[i].p.x - x) ** 2 + (E[i].p.y - z) ** 2; if(d < bd){ bd = d; best = { E, i }; } } }
+  if(!best || best.E.length < 2) return null;
+  const n = offsetLine(best.E.slice(Math.max(0, best.i - 1), best.i + 2), 0)[best.i > 0 ? 1 : 0].n;
+  return Math.atan2(-n.x, -n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
+}
+/* sectors of the tiers, angles seen from the stage front on the axis (TIER_C), + = scene +x side:
+   1º in the middle, then the two 2º, then the two 3º. 44° = the wooden step boxes of the model (read from the geometry);
+   60° = the ray through the top inner corner of each side stair of the stage: beyond it (equipment / house mix) no chairs;
+   24° = the 1º/2º division drawn by the user. Between 1º and 2º an aisle the size of one chair is left free. */
+const SECTOR_1_2 = 24, SECTOR_2_3 = 44, SECTOR_END = 60;
+function choirSectors(w){
+  const aisle = (w + 2 * CHAIR_GAP) / 2;          // half aisle each side of the 1º/2º line: one chair space free
+  return [
+    { nome: '1º', parts: [{ a0: -SECTOR_1_2, a1: SECTOR_1_2, m0: aisle, m1: aisle, centre: true }] },
+    { nome: '2º', parts: [{ a0: SECTOR_1_2, a1: SECTOR_2_3, m0: aisle, m1: CHAIR_GAP, dir: 1 }, { a0: -SECTOR_2_3, a1: -SECTOR_1_2, m0: CHAIR_GAP, m1: aisle, dir: -1 }] },
+    { nome: '3º', parts: [{ a0: SECTOR_2_3, a1: SECTOR_END, m0: CHAIR_GAP, m1: 0, dir: 1 }, { a0: -SECTOR_END, a1: -SECTOR_2_3, m0: 0, m1: CHAIR_GAP, dir: -1 }] }
+  ];
+}
+const radDist = (u, v, deg) => { const A = THREE.MathUtils.degToRad(deg); return u * Math.cos(A) - v * Math.sin(A); };   // + = at a larger angle than the ray
+const angOf = p => THREE.MathUtils.radToDeg(Math.atan2(p.x - TIER_C.x, p.y - TIER_C.y));
+async function choirSlots(entry){                 // every valid chair spot, sector by sector, row by row (front tier first)
+  const t = await template(entry), size = t.size, { H, edges } = await loadTiers(), pitch = size.w + CHAIR_GAP;
+  const lines = [];
+  for(let l = 1; l < H.length; l++){
+    if(l < H.length - 1){ if(edges[l + 1].length > 1) lines.push({ level: l, line: offsetLine(edges[l + 1], -(size.d / 2 + 0.05)) }); }   // tier: against the next riser
+    else for(let r = 0; r < 6; r++) lines.push({ level: l, line: offsetLine(edges[l], size.d / 2 + 0.15 + r * ROW_PITCH) });          // top platform: rows from its front
+  }
+  for(const L of lines){ const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A; }
+  const pointAt = (L, s) => { const A = L.len; let i = 1; while(i < A.length - 1 && A[i] < s) i++; const f = (s - A[i - 1]) / ((A[i] - A[i - 1]) || 1);
+    return { p: L.line[i - 1].p.clone().lerp(L.line[i].p, f), n: L.line[i - 1].n.clone().lerp(L.line[i].n, f).normalize() }; };
+  const arcAtAngle = (L, deg) => { for(let i = 1; i < L.line.length; i++){ const a0 = angOf(L.line[i - 1].p), a1 = angOf(L.line[i].p);
+    if((a0 - deg) * (a1 - deg) <= 0) return L.len[i - 1] + (L.len[i] - L.len[i - 1]) * ((deg - a0) / ((a1 - a0) || 1)); } return null; };
+  const others = build.items.filter(o => !isChoir(libOf(o))).map(o => ({ b: footprintBox(o), y: o.position.y }));
+  const taken = [], others2 = build.items.filter(o => !isChoir(libOf(o))).map(obb);
+  const fit = (L, s, part) => {                   // a chair at arc position s of the row, if it fits entirely inside the sector part
+    if(s < 0 || s > L.len[L.len.length - 1]) return null;
+    const q = pointAt(L, s), rot = Math.atan2(-q.n.x, -q.n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
+    const y = tierAt(q.p.x, q.p.y); if(y === null || Math.abs(y - H[L.level]) > 0.03) return null;
+    const proxy = { userData: { size: { w: size.w + 0.02, d: size.d, h: size.h } }, rotation: { y: rot }, position: new V3(q.p.x, y, q.p.y) };
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    for(const [u0, v0] of [[-size.w/2,-size.d/2],[size.w/2,-size.d/2],[size.w/2,size.d/2],[-size.w/2,size.d/2]]){
+      const u = q.p.x + u0*c + v0*sn - TIER_C.x, v = q.p.y - u0*sn + v0*c - TIER_C.y;
+      if(radDist(u, v, part.a0) < part.m0 || -radDist(u, v, part.a1) < part.m1) return null;
+    }
+    if(!footprintOK(proxy, q.p.x, q.p.y, y, tierAt)) return null;
+    const b = footprintBox(proxy);
+    if(others.some(o => Math.abs(o.y - y) < 1.2 && b.x0 < o.b.x1 && b.x1 > o.b.x0 && b.z0 < o.b.z1 && b.z1 > o.b.z0)) return null;
+    const me = { x: q.p.x, z: q.p.y, r: rot, w: size.w / 2, d: size.d / 2 };
+    if(taken.some(t => obbHit(me, t)) || others2.some(t => obbHit(me, t, 0.05))) return null;     // never on another chair or item
+    if(!chairClear(q.p.x, y, q.p.y, rot, size)) return null;                                   // never through a wall / hidden behind one
+    return { x: q.p.x, y, z: q.p.y, rot, p: q.p, me };
+  };
+  const groups = [];
+  for(const sec of choirSectors(size.w)){
+    const rows = [];
+    for(const L of lines){
+      const sides = [];
+      for(const part of sec.parts){
+        const got = [];
+        if(part.centre){                          // symmetric from the axis outwards
+          const mid = arcAtAngle(L, 0); if(mid === null) continue;
+          for(let k = 0; k < 80; k++){ let inside = false;
+            for(const sg of [-1, 1]){ const s = mid + sg * (k + 0.5) * pitch; const q = s >= 0 && s <= L.len[L.len.length - 1] ? pointAt(L, s) : null;
+              if(q && Math.abs(angOf(q.p)) < part.a1) inside = true; const r = fit(L, s, part); if(r){ got.push(r); } }
+            if(!inside) break; }
+        } else {                                  // from the inner edge of the sector outwards, sliding past steps / items
+          let sA = arcAtAngle(L, part.dir > 0 ? part.a0 : part.a1), sB = arcAtAngle(L, part.dir > 0 ? part.a1 : part.a0);
+          if(sA === null) continue; if(sB === null) sB = part.dir > 0 ? L.len[L.len.length - 1] : 0;
+          for(let s = sA; part.dir > 0 ? s <= sB : s >= sB; ){ const r = fit(L, s, part); if(r){ got.push(r); s += part.dir * pitch; } else s += part.dir * 0.05; }
+        }
+        got.forEach(r => taken.push(r.me)); sides.push(got);
+      }
+      const row = [];                             // two sides: alternate so the row grows the same on both sides
+      for(let i = 0; sides.some(g => i < g.length); i++) for(const g of sides) if(i < g.length) row.push(g[i]);
+      if(row.length) rows.push(row);
+    }
+    groups.push({ nome: sec.nome, rows });
+  }
+  // more singers than the tiers hold: one row on the stage floor, just in front of the first step (same sectors and aisles)
+  if(edges[1].length > 1){
+    const L = { level: 0, line: offsetLine(edges[1], -(size.d / 2 + 0.08)) };
+    const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A;
+    const row = [];
+    for(const sec of choirSectors(size.w)){
+      const sides = [];
+      for(const part of sec.parts){
+        const got = [];
+        if(part.centre){ const mid = arcAtAngle(L, 0); if(mid !== null) for(let k = 0; k < 80; k++){ let inside = false;
+            for(const sg of [-1, 1]){ const s2 = mid + sg * (k + 0.5) * pitch; const q = s2 >= 0 && s2 <= A[A.length - 1] ? pointAt(L, s2) : null;
+              if(q && Math.abs(angOf(q.p)) < part.a1) inside = true; const r = fit(L, s2, part); if(r) got.push(r); }
+            if(!inside) break; } }
+        else { const sA = arcAtAngle(L, part.dir > 0 ? part.a0 : part.a1); let sB = arcAtAngle(L, part.dir > 0 ? part.a1 : part.a0);
+          if(sA !== null){ if(sB === null) sB = part.dir > 0 ? A[A.length - 1] : 0;
+            for(let s2 = sA; part.dir > 0 ? s2 <= sB : s2 >= sB; ){ const r = fit(L, s2, part); if(r){ got.push(r); s2 += part.dir * pitch; } else s2 += part.dir * 0.05; } } }
+        got.forEach(r => taken.push(r.me)); sides.push(got);
+      }
+      for(let i = 0; sides.some(g => i < g.length); i++) for(const g of sides) if(i < g.length) row.push(g[i]);
+    }
+    if(row.length) groups.push({ nome: 'frente do palco', extra: true, rows: [row] });
+  }
+  return groups;
+}
+const coroBox = document.getElementById('coroBox'), coroN = document.getElementById('coroN'), coroHint = document.getElementById('coroHint');
+let coroEntry = null, coroCap = 0, coroCache = null;
+const coroKey = entry => entry.id + JSON.stringify(build.items.filter(o => !isChoir(libOf(o))).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
+async function openCoro(entry, it){
+  coroEntry = entry; const r = it.getBoundingClientRect(), card = buildCard.getBoundingClientRect();
+  coroBox.style.left = (card.right + 50) + 'px'; coroBox.style.top = Math.max(16, Math.min(innerHeight - 300, r.top - 10)) + 'px';
+  const now = build.items.filter(o => isChoir(libOf(o))).length;
+  coroN.value = now || 20; coroBox.classList.add('open'); coroN.focus(); coroN.select();
+  coroHint.textContent = 'Calculando o espaço nos degraus…';
+  await new Promise(r => setTimeout(r, 30));          // let the message show first
+  const groups = await choirSlots(entry); coroCache = { key: coroKey(entry), groups }; const per = groups.map(g => g.rows.reduce((n, r) => n + r.length, 0)), tiers = groups.filter(g => !g.extra);
+  coroCap = per.reduce((a, b) => a + b, 0); coroN.max = coroCap; const extra = groups.find(g => g.extra), nx = extra ? per[groups.indexOf(extra)] : 0;
+  coroHint.textContent = `Nos degraus cabem ${coroCap - nx} cadeiras: ` + tiers.map(g => `setor ${g.nome} ${per[groups.indexOf(g)]}`).join(' · ') + (nx ? `. Passando disso, mais ${nx} numa fileira à frente dos degraus, no palco` : '') + (now ? `. No palco agora: ${now}.` : '.');
+}
+async function applyCoro(n){
+  const entry = coroEntry; if(!entry) return;
+  n = Math.max(0, Math.floor(n) || 0);
+  for(const o of build.items.filter(o => isChoir(libOf(o)))) scene.remove(o);
+  build.items = build.items.filter(o => !isChoir(libOf(o))); select(null);
+  const groups = coroCache && coroCache.key === coroKey(entry) ? coroCache.groups : await choirSlots(entry);
+  const rows = groups.flatMap(g => g.rows); let left = n;
+  for(const row of rows){ if(left <= 0) break; for(const s of row.slice(0, left)) await addItem(entry, s.x, s.y, s.z, s.rot); left -= Math.min(left, row.length); }
+  save(); return n - left;
+}
+document.getElementById('coroApply').onclick = async ev => {
+  const btn = ev.currentTarget; btn.disabled = true;
+  const asked = parseInt(coroN.value, 10) || 0, placed = await applyCoro(asked); btn.disabled = false;
+  coroBox.classList.remove('open');               // applied: the window closes
+  coroHint.textContent = placed < asked ? `Couberam ${placed} de ${asked} cadeiras (degraus + uma fileira à frente). As demais podem ser arrastadas para o palco.` : `${placed} cadeiras colocadas.`;
+};
+coroN.addEventListener('keydown', ev => { if(ev.key === 'Enter') document.getElementById('coroApply').click(); if(ev.key === 'Escape') coroBox.classList.remove('open'); });
+document.getElementById('coroClear').onclick = () => {     // remove every choir chair from the stage
+  for(const o of build.items.filter(o => isChoir(libOf(o)))) scene.remove(o);
+  build.items = build.items.filter(o => !isChoir(libOf(o))); select(null); save();
+  coroHint.textContent = 'Todas as cadeiras do coral foram retiradas do palco.';
+};
+addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
+window.BUILD = { build, topShot, gerarPdf, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
+
+const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
+let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;
+let lastShadowKey = '', stillSince = 0; const lastCamPos = new V3(), lastCamT = new V3();
+const PR_STILL = isMobile ? Math.min(devicePixelRatio, 1.5) : Math.min(2, devicePixelRatio * 1.5), PR_MOVING = isMobile ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.25) * 0.8;
+const roofY0 = roofMeshes.map(m => m.position.y);
+const roofK = roofMeshes.map(m => 1 / m.parent.getWorldScale(new V3()).y);   // lift in meters, whatever the parent scale
+window.D = { AO, aoPass, composer, setScreen: on => setScreen(on), pov, enterPov: s => enterPov(s), exitPov: () => exitPov(), orbit, THREE, scene, camera, renderer, model, roofMeshes, boxes, K, get fs(){ return fs; } };
+
+function frame(now){
+  const dt = clamp((now - prev)/1000, 0, .05); prev = Math.max(prev, now);
+  if(lenis) lenis.raf(now);
+  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  fs += (scrollY / max * N - fs) * (1 - Math.exp(-dt*4.5));              // continuity while scrolling
+
+  // scrolling stopped -> slow orbit fades in; scrolling resumes -> it fades out
+  const idle = (now - Math.max(lastScroll, orbit.last) > 350 && !orbit.dragging && !pov.active) ? 1 : 0;
+  idleW += (idle - idleW) * (1 - Math.exp(-dt*(idle ? .4 : 3.5)));
+  phase += dt * .08 * idleW;                                            // slow and subtle
+
+  sample(fs, tmpP, tmpT);
+  const off = tmpP.clone().sub(tmpT);
+  off.applyAxisAngle(new V3(0,1,0), idleW * .10 * Math.sin(phase));
+  off.multiplyScalar(1 - idleW * .02 * (1 - Math.cos(phase*.8)));
+  tmpP.copy(tmpT).add(off); tmpP.y += idleW * .12 * Math.sin(phase*.6);
+  // user orbit (click + drag): turn around the target, tilt within limits
+  const ko = 1 - Math.exp(-dt*(orbit.dragging ? 14 : 3));
+  orbit.yaw += (orbit.tyaw - orbit.yaw) * ko; orbit.pitch += (orbit.tpitch - orbit.pitch) * ko;
+  if(Math.abs(orbit.yaw) > 1e-4 || Math.abs(orbit.pitch) > 1e-4){
+    const sph = new THREE.Spherical().setFromVector3(tmpP.clone().sub(tmpT));
+    sph.theta += orbit.yaw; sph.phi = clamp(sph.phi - orbit.pitch, 0.08, 1.62);
+    tmpP.copy(tmpT).add(new V3().setFromSpherical(sph));
+  }
+  // seat point of view: camera at the seated eye, looking where the armchair faces (drag looks around)
+  if(pov.active){
+    const sph = new THREE.Spherical().setFromVector3(pov.dir);
+    sph.theta += orbit.yaw; sph.phi = clamp(sph.phi - orbit.pitch, 0.35, 2.6); sph.radius = 4;
+    tmpP.copy(pov.eye); tmpT.copy(pov.eye).add(new V3().setFromSpherical(sph));
+  }
+  if(build.active){                                   // "Montar palco": the user drives the camera (rotate + zoom)
+    drawThumbs(now, dt); updateMeasure(now);
+    controls.update(); camP.copy(camera.position); camT.copy(controls.target);
+  } else {
+    const k = first ? 1 : 1 - Math.exp(-dt*6); first = false;
+    camP.lerp(tmpP, k); camT.lerp(tmpT, k);
+    camera.position.copy(camP); camera.lookAt(camT);
+  }
+
+  // roof + acoustic ceiling fade out and the section cut drops to 11 m during the interior sections
+  const r = build.active ? 0 : fs < 3 ? 1 - smooth(.55, 1.15, fs) : smooth(4.3, 4.9, fs);
+  cut.constant = 11 + r*70;
+  roofMeshes.forEach((m,i) => {
+    const fading = r < .999;                       // transparent only while fading: opaque roofs sort and depth-test normally
+    if(m.material.transparent !== fading){ m.material.transparent = fading; m.material.needsUpdate = true; }
+    m.material.opacity = r; m.material.depthWrite = !fading || r > .5;
+    m.visible = r > .01; m.castShadow = r > .95;
+  });
+
+  for(const d of dims){
+    let w = 0;
+    if(d.platform && !platformOn){ d.mats.forEach(m => m.opacity = 0); d.objs.forEach(o => o.visible = false); d.el.style.opacity = 0; continue; }
+    for(const s of d.sections) w = Math.max(w, 1 - smooth(.18, .48, Math.abs(fs - s)));
+    if(!dimsOn || build.active) w = 0;
+    d.mats.forEach(m => m.opacity = w);
+    d.objs.forEach(o => o.visible = w > .01);
+    d.el.style.opacity = w;
+  }
+  const sec = clamp(Math.round(fs), 0, N);
+  countEl.textContent = String(sec).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
+  barEl.style.width = (clamp(fs/N,0,1)*100) + '%';
+
+  // shadows: redraw only when what casts them changes (section cut, roof fade, layers)
+  const shadowKey = cut.constant.toFixed(2) + '|' + r.toFixed(2) + '|' + platformOn + '|' + chairsOn + '|' + screenOn;
+  if(shadowKey !== lastShadowKey){ renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
+  // resolution: lighter while the camera moves, supersampled once it is still
+  const moved = camera.position.distanceTo(lastCamPos) + camT.distanceTo(lastCamT);
+  lastCamPos.copy(camera.position); lastCamT.copy(camT);
+  if(moved > 0.03 || orbit.dragging) stillSince = now;
+  const wantPR = now - stillSince > 250 ? PR_STILL : PR_MOVING;
+  if(wantPR !== renderer.getPixelRatio()){ renderer.setPixelRatio(wantPR); composer.setPixelRatio(wantPR); }
+  if(AO.on){ aoQuality(wantPR === PR_STILL); composer.render(dt); } else renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+  if(!frame.manual) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+D.run = (ms=4000) => { let t = Math.max(prev, performance.now()); frame.manual = true; for(let i=0;i<ms/16;i++){ t += 16; lastScroll = t - 100; frame(t); } frame.manual = false; }; // test helper: advance frames by hand
+setTimeout(()=>document.getElementById('loader').classList.add('hide'), 300);
+</script>
+</body>
+</html>

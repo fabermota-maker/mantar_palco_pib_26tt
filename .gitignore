@@ -1,0 +1,12 @@
+# arquivos de trabalho e originais (ficam só no computador)
+model_src/
+INSTRUMENTS 3D/
+_versoes/
+# páginas de teste
+debug.html
+ai_view.html
+lod_compare.html
+# sistema
+Thumbs.db
+desktop.ini
+.DS_Store
