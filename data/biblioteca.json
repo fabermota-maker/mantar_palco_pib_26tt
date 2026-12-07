@@ -483,5 +483,24 @@
     },
     "frente": 0,
     "observacao": "Pedestal reto com microfone. Medida do arquivo FBX: 0,43 m de altura — pequena demais para um pedestal real; aguardando a medida correta (ajuste no lápis ✎). Sem licença informada."
+  },
+  {
+    "id": "guitarra-eletrica-suporte",
+    "nome": "Guitarra elétrica com suporte",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/guitarra-eletrica-suporte.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/electric-guitar.zip (source/Chitarra.fbx + textures)",
+    "medidas": {
+      "largura": 0.355,
+      "profundidade": 0.256,
+      "altura": 0.943
+    },
+    "medidasOriginais": {
+      "largura": 0.355,
+      "profundidade": 0.256,
+      "altura": 0.943
+    },
+    "frente": 0,
+    "observacao": "Guitarra elétrica no suporte de chão. O arquivo não tem escala confiável (daria 3,82 m de altura); a altura foi igualada à da Guitarra já na biblioteca, também em pé no suporte: 0,943 m. Ajuste no lápis ✎ se tiver a medida real. Texturas ligadas à mão (o FBX não as ligava). Sem licença informada."
   }
 ]
