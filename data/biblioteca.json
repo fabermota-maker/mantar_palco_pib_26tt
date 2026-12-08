@@ -147,7 +147,11 @@
       "altura": 0.798
     },
     "frente": 180,
-    "observacao": "O .blend não tinha unidade real; a escala saiu das teclas (35 teclas brancas de 23,5 mm). Licença CC-BY 3.0, Blend Swap #87121 \"Electric Keyboard\" (blendswap.com/blends/view/87121): exige crédito ao autor se a LP for publicada."
+    "observacao": "O .blend não tinha unidade real; a escala saiu das teclas (35 teclas brancas de 23,5 mm). Licença CC-BY 3.0, Blend Swap #87121 \"Electric Keyboard\" (blendswap.com/blends/view/87121): exige crédito ao autor se a LP for publicada.",
+    "credito": {
+      "texto": "“Electric Keyboard” (Blend Swap #87121, CC BY 3.0)",
+      "url": "http://www.blendswap.com/blends/view/87121"
+    }
   },
   {
     "id": "monitor-jbl-jrx200",
@@ -223,7 +227,11 @@
       "altura": 1.123
     },
     "frente": 0,
-    "observacao": "Medida pela escala de unidade do .blend (0,1): 1,12 m de altura com o braço. Licença CC-BY 3.0, Blend Swap #90751 \"Microphone Stand\": exige crédito ao autor se a LP for publicada. Reduzido de 314 mil para 30 mil triângulos."
+    "observacao": "Medida pela escala de unidade do .blend (0,1): 1,12 m de altura com o braço. Licença CC-BY 3.0, Blend Swap #90751 \"Microphone Stand\": exige crédito ao autor se a LP for publicada. Reduzido de 314 mil para 30 mil triângulos.",
+    "credito": {
+      "texto": "“Microphone Stand” (Blend Swap #90751, CC BY 3.0)",
+      "url": "http://www.blendswap.com/blends/view/90751"
+    }
   },
   {
     "id": "contrabaixo",
@@ -502,5 +510,66 @@
     },
     "frente": 0,
     "observacao": "Guitarra elétrica no suporte de chão. O arquivo não tem escala confiável (daria 3,82 m de altura); a altura foi igualada à da Guitarra já na biblioteca, também em pé no suporte: 0,943 m. Ajuste no lápis ✎ se tiver a medida real. Texturas ligadas à mão (o FBX não as ligava). Sem licença informada."
+  },
+  {
+    "id": "baixo-eletrico-suporte",
+    "nome": "Baixo elétrico 5 cordas com suporte",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/baixo-eletrico-suporte.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/Music Man Sterling HH5 Bass - Black.zip (MusicMan_Sterling.blend: coleção do baixo + guitarStand)",
+    "medidas": {
+      "largura": 0.472,
+      "profundidade": 0.437,
+      "altura": 1.385
+    },
+    "frente": 0,
+    "observacao": "Music Man Sterling HH5 (5 cordas), preto, no suporte de chão. O .blend não tem unidade (sistema \"nenhum\"); usado 1 unidade = 0,1 m, que dá 1,22 m de comprimento ao baixo. As texturas não vieram no zip: cores do próprio arquivo. Ajuste no lápis ✎ se tiver a medida real.",
+    "credito": {
+      "texto": "“Music Man Sterling HH5 Bass” de ampace (Blend Swap #27191, CC BY 3.0)",
+      "url": "http://www.blendswap.com/blends/view/27191"
+    },
+    "medidasOriginais": {
+      "largura": 0.472,
+      "profundidade": 0.437,
+      "altura": 1.385
+    }
+  },
+  {
+    "id": "microfone-condensador-girafa",
+    "nome": "Microfone condensador com pedestal girafa",
+    "categoria": "Equip. fixos",
+    "arquivo": "models/instrumentos/microfone-condensador-girafa.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/high-poly-studio-microphone.zip (source/Mic.fbx)",
+    "medidas": {
+      "largura": 0.791,
+      "profundidade": 0.506,
+      "altura": 1.123
+    },
+    "frente": 0,
+    "observacao": "Microfone de estúdio (condensador, com aranha) num pedestal girafa, com cabo. O arquivo não tem escala confiável (0,12 m de altura); a altura foi igualada à do Pedestal de microfone já na biblioteca: 1,12 m. Reduzido de 3,4 milhões para ~40 mil triângulos. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.791,
+      "profundidade": 0.506,
+      "altura": 1.123
+    }
+  },
+  {
+    "id": "estante-partitura",
+    "nome": "Estante de partitura",
+    "categoria": "Acessórios",
+    "arquivo": "models/instrumentos/estante-partitura.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/partitura .skp (componente Music_Stand)",
+    "medidas": {
+      "largura": 0.403,
+      "profundidade": 0.351,
+      "altura": 0.905
+    },
+    "frente": 0,
+    "observacao": "Estante de partitura de tripé. Medida do próprio SKP (em metros): 0,40 × 0,35 m, 0,91 m de altura. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.403,
+      "profundidade": 0.351,
+      "altura": 0.905
+    }
   }
 ]

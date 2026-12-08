@@ -71,6 +71,7 @@
   body.building #pdfBtn{display:block}
   #build h3{font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;margin:0;line-height:1}
   #build .bhint{color:var(--mute);font-size:12px;line-height:1.45}
+  #credits{font-size:10px;line-height:1.4;opacity:.75}#credits a{color:inherit}
   #build small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
   #lib{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:80px;padding-right:2px}
   #lib .cat > small{display:block;margin-bottom:5px}
@@ -183,6 +184,7 @@
     </div>
     <div class="row"><button class="b alt" id="measureBtn" type="button" title="Mostra as medidas do palco, de cada instrumento e o espaço livre em volta">Medidas palco</button></div>
     <div class="row"><button class="b alt" id="clearAll" type="button">Limpar palco</button><button class="b" id="exitBuild" type="button">Voltar ao percurso</button></div>
+    <div class="bhint" id="credits"></div>
   </div>
 </aside>
 <div id="coroBox" role="dialog" aria-label="Cadeiras do coral">
@@ -931,7 +933,7 @@ function drawThumbs(now, dt){
   thumbPivot.clear();
 }
 // library card: categories in a fixed order; each new item is filed under its category
-const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Equip. fixos', 'Equip. Film fixos', 'Cadeiras coral'];
+const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Film fixos', 'Cadeiras coral'];
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Film fixos': 'Equip. Film', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
@@ -1231,6 +1233,11 @@ try { build.lib = await (await fetch('data/biblioteca.json', { cache: 'no-store'
 { const over = JSON.parse(localStorage.getItem('pib-biblioteca-medidas') || '{}');
   for(const e of build.lib){ if(e.medidas && !e.medidasOriginais) e.medidasOriginais = { ...e.medidas }; if(over[e.id]) e.medidas = over[e.id]; } }
 renderLib();
+{ // credits required by the licences of some models (CC BY): "credito" in the library
+  const c = build.lib.filter(e => e.credito), el = document.getElementById('credits');
+  if(c.length){ el.textContent = 'Modelos 3D: '; c.forEach((e, i) => { const a = document.createElement('a'); a.href = e.credito.url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = e.credito.texto; el.append(a, i < c.length - 1 ? ' · ' : ''); }); }
+}
 try {
   const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
