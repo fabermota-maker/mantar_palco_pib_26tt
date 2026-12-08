@@ -3,19 +3,20 @@
     "id": "piano-de-cauda",
     "nome": "Piano de cauda",
     "categoria": "Cordas",
-    "arquivo": "models/instrumentos/piano.glb",
-    "origem": "INSTRUMENTS 3D/02_INST/piano.blend (objeto \"piano\")",
+    "arquivo": "models/instrumentos/piano-banqueta.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/piano.blend (objeto \"piano\" + banqueta \"Cube\" e \"Cube.002\", na posição do próprio arquivo)",
     "medidas": {
       "largura": 1.806,
-      "profundidade": 2.574,
-      "altura": 2.299
+      "profundidade": 3.212,
+      "altura": 2.3
     },
     "medidasOriginais": {
       "largura": 1.806,
-      "profundidade": 2.574,
-      "altura": 2.299
+      "profundidade": 3.212,
+      "altura": 2.3
     },
-    "frente": 90
+    "frente": 90,
+    "observacao": "Conjunto: piano de cauda com a banqueta à frente do teclado, como estão no piano.blend (a banqueta fica a 18 cm do teclado). Piano sozinho: 1,81 × 2,57 m; com a banqueta: 1,81 × 3,21 m; 2,30 m de altura com a tampa aberta."
   },
   {
     "id": "banqueta-piano",
@@ -33,7 +34,9 @@
       "profundidade": 0.461,
       "altura": 0.569
     },
-    "frente": 90
+    "frente": 90,
+    "oculto": true,
+    "observacao": "Fora do card: já vem junto com o Piano de cauda. Mantida só para montagens salvas antes."
   },
   {
     "id": "bateria",

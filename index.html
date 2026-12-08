@@ -948,7 +948,7 @@ function renderLib(){
   if(!build.lib.length){ el.innerHTML = '<div class="empty">Biblioteca vazia. Envie os arquivos 3D dos instrumentos e equipamentos, com as medidas reais, para montar a biblioteca.</div>'; return; }
   document.getElementById('libTitle').textContent = libCard;
   for(const cat of [...[...CATS].sort(abc), 'Outros']){
-    const list = build.lib.filter(e => catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
+    const list = build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
     const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
     const grid = sec.querySelector('.grid');
     for(const e of list){
