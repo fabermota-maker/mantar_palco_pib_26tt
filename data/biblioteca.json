@@ -179,39 +179,39 @@
     "id": "violino",
     "nome": "Violino",
     "categoria": "Cordas",
-    "arquivo": "models/instrumentos/violino.glb",
-    "origem": "INSTRUMENTS 3D/02_INST/Violin.blend (coleção \"Violin\", 24 peças)",
+    "arquivo": "models/instrumentos/violino-suporte.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/Violin.blend + suporte do Electric guitar (stand) da mesma pasta",
     "medidas": {
-      "largura": 0.207,
-      "profundidade": 0.112,
-      "altura": 0.59
+      "largura": 0.355,
+      "profundidade": 0.256,
+      "altura": 0.734
     },
     "medidasOriginais": {
-      "largura": 0.207,
-      "profundidade": 0.112,
-      "altura": 0.59
+      "largura": 0.355,
+      "profundidade": 0.256,
+      "altura": 0.734
     },
     "frente": 0,
-    "observacao": "Medida lida do .blend (unidade em metros): 59 cm de comprimento, tamanho de um violino 4/4. Reduzido de 670 mil para 31 mil triângulos."
+    "observacao": "Violino de 59 cm (medida do .blend) apoiado no suporte da guitarra elétrica, inclinado como a guitarra no arquivo original; o tubo superior foi encurtado até o braço do violino. Conjunto: 35,5 × 25,6 × 73,4 cm."
   },
   {
     "id": "trompete",
     "nome": "Trompete",
     "categoria": "Metais",
-    "arquivo": "models/instrumentos/trompete.glb",
-    "origem": "INSTRUMENTS 3D/02_INST/trumpet-l-hibike-euphonium-series.zip (source/Trumpet.fbx + textures PBR)",
+    "arquivo": "models/instrumentos/trompete-suporte.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/trumpet-l-hibike-euphonium-series.zip + suporte do saxophone.zip",
     "medidas": {
-      "largura": 0.48,
-      "profundidade": 0.105,
-      "altura": 0.15
+      "largura": 0.443,
+      "profundidade": 0.397,
+      "altura": 0.685
     },
     "medidasOriginais": {
-      "largura": 0.48,
-      "profundidade": 0.105,
-      "altura": 0.15
+      "largura": 0.443,
+      "profundidade": 0.397,
+      "altura": 0.685
     },
     "frente": 0,
-    "observacao": "O FBX vinha 10× maior (4,8 m) e sem as texturas ligadas. Escala 1/10 deixa 48 cm de comprimento, o de um trompete padrão; texturas religadas a partir da pasta textures."
+    "observacao": "Trompete de 48 cm em pé no suporte do saxofone, com a campana virada para cima e o bocal descansando no copo inferior. Conjunto: 44,3 × 39,7 × 68,5 cm."
   },
   {
     "id": "pedestal-microfone",
@@ -259,25 +259,25 @@
     "id": "eufonio",
     "nome": "Eufônio",
     "categoria": "Metais",
-    "arquivo": "models/instrumentos/eufonio.glb",
-    "origem": "INSTRUMENTS 3D/02_INST/euphonium-l-hibike-euphonium-series.zip (source/Euphonium.fbx + textures PBR)",
+    "arquivo": "models/instrumentos/eufonio-suporte.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/euphonium-l-hibike-euphonium-series.zip + suporte do saxophone.zip",
     "medidas": {
-      "largura": 0.378,
-      "profundidade": 0.259,
-      "altura": 0.62
+      "largura": 0.443,
+      "profundidade": 0.397,
+      "altura": 0.825
     },
     "medidasOriginais": {
-      "largura": 0.378,
-      "profundidade": 0.259,
-      "altura": 0.62
+      "largura": 0.443,
+      "profundidade": 0.397,
+      "altura": 0.825
     },
     "frente": 0,
-    "observacao": "O FBX não tinha escala real (2,69 m de altura). Ajustado para 62 cm de altura, medida típica de um eufônio; confirmar com o instrumento da igreja. Reduzido de 114 mil para 28 mil triângulos; texturas religadas."
+    "observacao": "Eufônio de 62 cm em pé no suporte do saxofone (campana para cima, apoiado no copo inferior e encostado no apoio superior). Conjunto: 44,3 × 39,7 × 82,5 cm; altura do eufônio a confirmar com o instrumento da igreja."
   },
   {
     "id": "cadeira-coral",
     "nome": "Cadeira (coral)",
-    "categoria": "Cadeiras coral",
+    "categoria": "Acessórios",
     "arquivo": "models/instrumentos/cadeira-coral.glb",
     "origem": "Modelada no Blender a partir do desenho técnico e das fotos enviadas pelo usuário (model_src/cadeira/cadeira-coral.blend)",
     "medidas": {
@@ -291,7 +291,8 @@
       "altura": 0.88
     },
     "frente": 0,
-    "observacao": "Medidas do desenho: altura total 88 cm, assento a 46 cm do chão com 40 × 40 cm, encosto 35 cm de largura × 36 cm de altura, base 44 × 54 cm. Lidos das fotos (não estão no desenho): tubo ~2,2 cm, espuma do assento ~5 cm, encosto inclinado ~8°. Aço carbono com pintura epóxi preta e revestimento sintético preto."
+    "observacao": "Medidas do desenho: altura total 88 cm, assento a 46 cm do chão com 40 × 40 cm, encosto 35 cm de largura × 36 cm de altura, base 44 × 54 cm. Lidos das fotos (não estão no desenho): tubo ~2,2 cm, espuma do assento ~5 cm, encosto inclinado ~8°. Aço carbono com pintura epóxi preta e revestimento sintético preto.",
+    "coral": true
   },
   {
     "id": "camera-tripe",

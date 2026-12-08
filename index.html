@@ -933,7 +933,7 @@ function drawThumbs(now, dt){
   thumbPivot.clear();
 }
 // library card: categories in a fixed order; each new item is filed under its category
-const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Film fixos', 'Cadeiras coral'];
+const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Film fixos'];
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Film fixos': 'Equip. Film', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
@@ -941,7 +941,7 @@ const CARDS = ['Instrumentos', 'Equip. Film', 'Equip. Som'].sort(abc);
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
-const isChoir = e => catOf(e) === 'Cadeiras coral';
+const isChoir = e => !!(e && e.coral);
 const dimText = m => m ? `L ${fmtM(m.largura)} · A ${fmtM(m.altura)} · P ${fmtM(m.profundidade)} m` : '';   // Largura · Altura · Profundidade
 function renderLib(){
   const el = document.getElementById('lib'); el.innerHTML = ''; thumbs.clear();
