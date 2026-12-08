@@ -571,5 +571,24 @@
       "profundidade": 0.351,
       "altura": 0.905
     }
+  },
+  {
+    "id": "violao-suporte",
+    "nome": "Violão com suporte",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/violao-suporte.glb",
+    "origem": "Montado a partir de dois itens da biblioteca: o Violão (INSTRUMENTS 3D/02_INST/acoustic-guitar.zip) no suporte de chão da Guitarra elétrica com suporte (INSTRUMENTS 3D/02_INST/electric-guitar.zip)",
+    "medidas": {
+      "largura": 0.398,
+      "profundidade": 0.34,
+      "altura": 1.174
+    },
+    "medidasOriginais": {
+      "largura": 0.398,
+      "profundidade": 0.34,
+      "altura": 1.174
+    },
+    "frente": 0,
+    "observacao": "Violão (1,04 m, medida do arquivo) apoiado no suporte da guitarra elétrica, com a mesma inclinação dela (13°). O tubo de cima do suporte foi esticado (telescópico) para o garfo segurar o braço do violão."
   }
 ]
