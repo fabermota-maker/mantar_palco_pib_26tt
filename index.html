@@ -71,7 +71,7 @@
   body.building #pdfBtn{display:block}
   #build h3{font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;margin:0;line-height:1}
   #build .bhint{color:var(--mute);font-size:12px;line-height:1.45}
-  #credits{font-size:10px;line-height:1.4;opacity:.75}#credits a{color:inherit}
+  #credits{display:none;font-size:10px;line-height:1.4;opacity:.75}#credits a{color:inherit}
   #build small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
   #lib{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:80px;padding-right:2px}
   #lib .cat > small{display:block;margin-bottom:5px}
@@ -260,7 +260,7 @@
   <div class="layer"><span>Visão da poltrona</span><button id="eye-pov" class="eye" data-name="visão da poltrona"></button></div>
 </div>
 <button id="pdfBtn" type="button" title="Baixar um PDF com a vista de topo do palco (4K) e a lista dos equipamentos">Gerar PDF</button>
-<div id="hud"><span id="count">00 / 05</span><div id="bar"><i></i></div><button id="toggle" class="on" aria-pressed="true">Ocultar medidas</button><button id="buildBtn" type="button">Montar palco</button></div>
+<div id="hud"><span id="count">00 / 05</span><div id="bar"><i></i></div><button id="toggle" aria-pressed="false">Mostrar medidas</button><button id="buildBtn" type="button">Montar palco</button></div>
 
 <script>
   // Opened straight from disk (file://) the browser blocks the 3D model and data files: tell the user how to open it.
@@ -683,7 +683,7 @@ addEventListener('keydown', e => { if(e.key === 'Escape' && pov.active) exitPov(
 eyePov.onclick = () => setPovLayer(!pov.on);
 setPovLayer(false);
 
-let dimsOn = true;   // "Ocultar / Mostrar medidas" button: hides or shows every dimension
+let dimsOn = false;  // "Ocultar / Mostrar medidas" button: dimensions start hidden, the user turns them on
 const toggle = document.getElementById('toggle');
 toggle.onclick = ()=>{ dimsOn = !dimsOn; toggle.classList.toggle('on', dimsOn); toggle.setAttribute('aria-pressed', dimsOn); toggle.textContent = dimsOn ? 'Ocultar medidas' : 'Mostrar medidas'; };
 const pointer = new V2(), pointerS = new V2();
@@ -1629,7 +1629,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
   const lines = [];
   for(let l = 1; l < H.length; l++){
     if(l < H.length - 1){ if(edges[l + 1].length > 1) lines.push({ level: l, line: offsetLine(edges[l + 1], -(size.d / 2 + 0.05)) }); }   // tier: against the next riser
-    else for(let r = 0; r < 6; r++) lines.push({ level: l, line: offsetLine(edges[l], size.d / 2 + 0.15 + r * ROW_PITCH) });          // top platform: rows from its front
+    else for(let r = 0; r < 2; r++) lines.push({ level: l, line: offsetLine(edges[l], size.d / 2 + 0.15 + r * ROW_PITCH) });          // top platform: 2 rows from its front (the row against the back wall stays free, asked by the user)
   }
   for(const L of lines){ const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A; }
   const pointAt = (L, s) => { const A = L.len; let i = 1; while(i < A.length - 1 && A[i] < s) i++; const f = (s - A[i - 1]) / ((A[i] - A[i - 1]) || 1);
@@ -1682,7 +1682,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
     }
     groups.push({ nome: sec.nome, rows });
   }
-  // more singers than the tiers hold: one row on the stage floor, just in front of the first step (same sectors and aisles)
+  // the first row of all: on the stage floor, just in front of the first step (same sectors and aisles); then the tiers
   if(edges[1].length > 1){
     const L = { level: 0, line: offsetLine(edges[1], -(size.d / 2 + 0.08)) };
     const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A;
@@ -1702,7 +1702,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
       }
       for(let i = 0; sides.some(g => i < g.length); i++) for(const g of sides) if(i < g.length) row.push(g[i]);
     }
-    if(row.length) groups.push({ nome: 'frente do palco', extra: true, rows: [row] });
+    if(row.length) groups.unshift({ nome: 'frente do palco', extra: true, rows: [row] });
   }
   return groups;
 }
@@ -1718,7 +1718,7 @@ async function openCoro(entry, it){
   await new Promise(r => setTimeout(r, 30));          // let the message show first
   const groups = await choirSlots(entry); coroCache = { key: coroKey(entry), groups }; const per = groups.map(g => g.rows.reduce((n, r) => n + r.length, 0)), tiers = groups.filter(g => !g.extra);
   coroCap = per.reduce((a, b) => a + b, 0); coroN.max = coroCap; const extra = groups.find(g => g.extra), nx = extra ? per[groups.indexOf(extra)] : 0;
-  coroHint.textContent = `Nos degraus cabem ${coroCap - nx} cadeiras: ` + tiers.map(g => `setor ${g.nome} ${per[groups.indexOf(g)]}`).join(' · ') + (nx ? `. Passando disso, mais ${nx} numa fileira à frente dos degraus, no palco` : '') + (now ? `. No palco agora: ${now}.` : '.');
+  coroHint.textContent = (nx ? `Primeiro ${nx} numa fileira à frente dos degraus, no palco. Depois, nos degraus, mais ${coroCap - nx}: ` : `Nos degraus cabem ${coroCap - nx} cadeiras: `) + tiers.map(g => `setor ${g.nome} ${per[groups.indexOf(g)]}`).join(' · ') + (now ? `. No palco agora: ${now}.` : '.');
 }
 async function applyCoro(n){
   const entry = coroEntry; if(!entry) return;
