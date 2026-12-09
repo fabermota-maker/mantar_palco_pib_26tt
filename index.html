@@ -452,7 +452,7 @@ setTimeout(async () => {
   g.setIndex([...out, ...inn]); g.clearGroups(); g.addGroup(0, out.length, 0); g.addGroup(out.length, inn.length, 1);
   tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
   tex.repeat.set(0.91 / 2.0, 0.91 / 1.0); tex.anisotropy = MAX_ANISO;   // UV unit = 0,91 m; one tile = 2 x 1 m
-  const plaster = new THREE.MeshStandardMaterial({ name: 'Parede_interna', map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0.7,
+  const plaster = new THREE.MeshStandardMaterial({ name: 'Parede_interna', map: tex, color: new THREE.Color(1.2, 1.2, 1.2), roughness: 0.9,   // 20% lighter than the photo (asked by the user) metalness: 0, envMapIntensity: 0.7,
     side: wall.material.side, clippingPlanes: [cut], clipShadows: true });
   wall.material = [wall.material, plaster];
 }, 400);
