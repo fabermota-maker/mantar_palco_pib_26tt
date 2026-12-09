@@ -325,6 +325,21 @@ function daylightEnv(r){
   return new THREE.PMREMGenerator(r).fromScene(env, 0.02).texture;
 }
 scene.environment = daylightEnv(renderer);
+/* Interior lighting from a 360° photo (assets/ambiente.webp, 1024 × 512, 63 KB): used only for light and reflections,
+   never shown as background. It is loaded after the page starts (does not delay the first frame), wrapped on a dome
+   with the same sun disc, and pre-filtered once (PMREM); until it arrives the generated daylight above is used. */
+function photoEnv(r, tex){
+  const env = new THREE.Scene();
+  tex.colorSpace = THREE.SRGBColorSpace;
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, color: new THREE.Color(1.25, 1.2, 1.15) })));
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(40) }));
+  sunDisc.position.copy(SUN_DIR).multiplyScalar(80); env.add(sunDisc);
+  const pm = new THREE.PMREMGenerator(r), out = pm.fromScene(env, 0.02).texture; pm.dispose(); tex.dispose();
+  return out;
+}
+setTimeout(() => new THREE.TextureLoader().load('assets/ambiente.webp', tex => {
+  const old = scene.environment; scene.environment = photoEnv(renderer, tex); if(old) old.dispose();
+}), 300);
 
 const camera = new THREE.PerspectiveCamera(isMobile ? 55 : 40, innerWidth/innerHeight, 0.2, 900);
 
