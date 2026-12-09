@@ -508,9 +508,9 @@
     "arquivo": "models/instrumentos/microfone-pedestal-gart230.glb",
     "origem": "INSTRUMENTS 3D/03_EQP_SOM/mic stand gart230-microphone.zip (source/Microphone.fbx + textures)",
     "medidas": {
-      "largura": 0.141,
-      "profundidade": 0.261,
-      "altura": 0.426
+      "largura": 0.49,
+      "profundidade": 0.9,
+      "altura": 1.5
     },
     "medidasOriginais": {
       "largura": 0.141,
@@ -518,7 +518,7 @@
       "altura": 0.426
     },
     "frente": 0,
-    "observacao": "Pedestal reto com microfone. Medida do arquivo FBX: 0,43 m de altura — pequena demais para um pedestal real; aguardando a medida correta (ajuste no lápis ✎). Sem licença informada."
+    "observacao": "Pedestal reto com microfone. Medida do arquivo FBX: 0,43 m de altura — pequena demais para um pedestal real; aguardando a medida correta (ajuste no lápis ✎). Sem licença informada. Medidas definidas pelo usuário no \"Montar palco\" (L 0,49 · A 1,50 · P 0,90 m)."
   },
   {
     "id": "guitarra-eletrica-suporte",
