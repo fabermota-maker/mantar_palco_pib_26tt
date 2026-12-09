@@ -436,6 +436,18 @@ model.traverse(o => {
   let roofMat = null; model.traverse(o => { if(o.isMesh && o.material.name === 'Plastic_02_1K1') roofMat = o.material; });
   if(roofMat) model.traverse(o => { if(o.isMesh && (o.material.name === 'Plastic_02_1K' || o.material.name === 'Glass_Mirror_1')) o.material = roofMat; });
 }
+/* the mezzanine slab (zMESANINO_base) ran 0,7 m through the right wall at the back corner (z < -54,1 m), showing two beige
+   strips outside: there its vertices beyond the wall's inner face (x = 23,90 m) are pulled back onto that face */
+model.traverse(o => {
+  if(!o.isMesh || o.name !== 'zMESANINO_base') return;
+  o.updateMatrixWorld(true);
+  const p = o.geometry.attributes.position, inv = o.matrixWorld.clone().invert(), v = new V3();
+  for(let i = 0; i < p.count; i++){
+    v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+    if(v.z < -54.05 && v.x > 23.90){ v.x = 23.90; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); }
+  }
+  p.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+});
 /* inner face of the temple walls: plaster texture (assets/parede_interna.webp, 8 KB); the outside keeps the brick.
    The walls are one mesh with both faces. data/paredes_internas.json marks, one bit per triangle of that mesh, the faces
    that look into the building: classified once from the geometry (a ray from each vertical face hits the wall's own back
