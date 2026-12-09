@@ -273,6 +273,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -453,21 +454,45 @@ model.traverse(o => {
    The walls are one mesh with both faces. data/paredes_internas.json marks, one bit per triangle of that mesh, the faces
    that look into the building: classified once from the geometry (a ray from each vertical face hits the wall's own back
    at < 0,7 m on one side and the opposite wall at > 5 m on the other, facing the building centre).
-   Loaded after the page starts; until then the walls keep the brick. */
+   Loaded after the page starts; until then the walls keep the brick.
+   Same file, "inverter": the SKP exported every wall face twice (one copy per winding) with the vertex normals of some
+   copies pointing into the wall; the sun then shaded those triangles as fans of light / dark wedges around the windows.
+   One bit per triangle marks the copies whose winding points into the wall (found with the same rays): they are turned
+   over and every triangle gets its own flat normal, pointing out of the face (walls are flat). */
 setTimeout(async () => {
   let wall = null; model.traverse(o => { if(o.isMesh && o.material.name === WALLS) wall = o; });
   if(!wall || !wall.geometry.index) return;
   const [info, tex] = await Promise.all([fetch('data/paredes_internas.json').then(r => r.json()), new THREE.TextureLoader().loadAsync('assets/parede_interna.webp')]);
   const g = wall.geometry, I = g.index.array, n = I.length / 3;
   if(info.triangulos !== n) return;                 // model changed: keep the brick everywhere
-  const bits = Uint8Array.from(atob(info.internas), c => c.charCodeAt(0)), out = [], inn = [];
-  for(let t = 0; t < n; t++) ((bits[t >> 3] >> (t & 7)) & 1 ? inn : out).push(I[3*t], I[3*t+1], I[3*t+2]);
-  g.setIndex([...out, ...inn]); g.clearGroups(); g.addGroup(0, out.length, 0); g.addGroup(out.length, inn.length, 1);
+  const dec = s => Uint8Array.from(atob(s || ''), c => c.charCodeAt(0)), bit = (b, t) => (b[t >> 3] >> (t & 7)) & 1;
+  const inner = dec(info.internas), flip = dec(info.inverter);
+  const P = g.attributes.position, U = g.attributes.uv, N = g.attributes.normal;
+  const pos = new Float32Array(n * 9), uv = new Float32Array(n * 6), nor = new Float32Array(n * 9);
+  const a = new V3(), b = new V3(), c = new V3(), f = new V3(), e = new V3();
+  const order = [], nIn = [0];
+  for(let t = 0; t < n; t++) if(!bit(inner, t)) order.push(t);
+  nIn[0] = order.length; for(let t = 0; t < n; t++) if(bit(inner, t)) order.push(t);   // outside faces first, then inside
+  order.forEach((t, j) => {
+    let ids = [I[3*t], I[3*t+1], I[3*t+2]]; if(bit(flip, t)) ids = [ids[0], ids[2], ids[1]];
+    a.fromBufferAttribute(P, ids[0]); b.fromBufferAttribute(P, ids[1]); c.fromBufferAttribute(P, ids[2]);
+    f.subVectors(b, a).cross(e.subVectors(c, a)); const flat = f.lengthSq() > 1e-14; f.normalize();
+    ids.forEach((id, k) => { const v = [a, b, c][k];
+      pos[9*j+3*k] = v.x; pos[9*j+3*k+1] = v.y; pos[9*j+3*k+2] = v.z;
+      uv[6*j+2*k] = U.getX(id); uv[6*j+2*k+1] = U.getY(id);
+      if(!flat) e.fromBufferAttribute(N, id).normalize(); const m = flat ? f : e;
+      nor[9*j+3*k] = m.x; nor[9*j+3*k+1] = m.y; nor[9*j+3*k+2] = m.z; });
+  });
+  const ng = new THREE.BufferGeometry();
+  ng.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ng.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ng.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  ng.addGroup(0, nIn[0] * 3, 0); ng.addGroup(nIn[0] * 3, (n - nIn[0]) * 3, 1); ng.computeBoundingBox(); ng.computeBoundingSphere();
+  wall.geometry = ng; g.dispose();
   tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
   tex.repeat.set(0.91 / 2.0, 0.91 / 1.0); tex.anisotropy = MAX_ANISO;   // UV unit = 0,91 m; one tile = 2 x 1 m
-  const plaster = new THREE.MeshStandardMaterial({ name: 'Parede_interna', map: tex, color: new THREE.Color(1.2, 1.2, 1.2), roughness: 0.9,   // 20% lighter than the photo (asked by the user) metalness: 0, envMapIntensity: 0.7,
-    side: wall.material.side, clippingPlanes: [cut], clipShadows: true });
+  const plaster = new THREE.MeshStandardMaterial({ name: 'Parede_interna', map: tex, color: new THREE.Color(1.2, 1.2, 1.2),   // 20% lighter than the photo (asked by the user)
+    roughness: 0.9, metalness: 0, envMapIntensity: 0.7, side: wall.material.side, clippingPlanes: [cut], clipShadows: true });
   wall.material = [wall.material, plaster];
+  renderer.shadowMap.needsUpdate = true;
 }, 400);
 /* ---------- "005 Lateral Esquerda acesso BATISTERIO" (area behind the stage) ----------
    In templo.glb this group came out displaced (21 of its 41 sub-groups have non-uniform scale, 2 are mirrored).
@@ -603,6 +628,9 @@ const SEAT_DATA = [];
   chair.traverse(o => {
     if(!o.isMesh) return;
     o.material.clippingPlanes = [cut]; o.material.clipShadows = true;
+    // upholstery: the 1.500-triangle reduction left normals that showed as light / dark triangles on the backs;
+    // normals rebuilt from the faces, smooth up to 45° (edges sharper than that stay crisp)
+    if(['Lily_Light', 'Carpet_Berber_Pattern_Gray'].includes(o.material.name)) o.geometry = toCreasedNormals(o.geometry, Math.PI / 4);
     const im = new THREE.InstancedMesh(o.geometry, o.material, placeM.length);
     placeM.forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(o.matrixWorld)));
     // seats drawn brown in the plan get brown upholstery
