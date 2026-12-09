@@ -308,9 +308,8 @@ scene.fog = new THREE.Fog(BG, 160, 380);
 // Daylight environment generated in code: a soft sky dome (blue overhead, warm horizon, neutral ground)
 // with a bright sun disc in the same direction as the scene's sun light. Gives natural reflections and fill.
 const SUN_DIR = new V3(45, 80, 55).normalize();
-function daylightEnv(r){
-  const env = new THREE.Scene();
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+function daylightDome(){
+  return new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 vP;
       void main(){
@@ -319,19 +318,23 @@ function daylightEnv(r){
         vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.6)) : mix(horizon, ground, pow(-h, 0.4));
         gl_FragColor = vec4(c, 1.0);
       }` }));
-  env.add(dome);
+}
+function daylightEnv(r){
+  const env = new THREE.Scene();
+  env.add(daylightDome());
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(40) }));
   sunDisc.position.copy(SUN_DIR).multiplyScalar(80); env.add(sunDisc);
   return new THREE.PMREMGenerator(r).fromScene(env, 0.02).texture;
 }
 scene.environment = daylightEnv(renderer);
-/* Interior lighting from a 360° photo (assets/ambiente.webp, 1024 × 512, 63 KB): used only for light and reflections,
+/* Interior lighting from a 360° photo (assets/ambiente.webp, 1024 × 512, 63 KB) at 60% over the generated daylight: used only for light and reflections,
    never shown as background. It is loaded after the page starts (does not delay the first frame), wrapped on a dome
    with the same sun disc, and pre-filtered once (PMREM); until it arrives the generated daylight above is used. */
 function photoEnv(r, tex){
   const env = new THREE.Scene();
   tex.colorSpace = THREE.SRGBColorSpace;
-  env.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, color: new THREE.Color(1.25, 1.2, 1.15) })));
+  env.add(daylightDome());                         // the generated daylight underneath
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, transparent: true, opacity: 0.6, color: new THREE.Color(1.25, 1.2, 1.15) })));   // the photo at 60%
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(40) }));
   sunDisc.position.copy(SUN_DIR).multiplyScalar(80); env.add(sunDisc);
   const pm = new THREE.PMREMGenerator(r), out = pm.fromScene(env, 0.02).texture; pm.dispose(); tex.dispose();
@@ -433,6 +436,26 @@ model.traverse(o => {
   let roofMat = null; model.traverse(o => { if(o.isMesh && o.material.name === 'Plastic_02_1K1') roofMat = o.material; });
   if(roofMat) model.traverse(o => { if(o.isMesh && (o.material.name === 'Plastic_02_1K' || o.material.name === 'Glass_Mirror_1')) o.material = roofMat; });
 }
+/* inner face of the temple walls: plaster texture (assets/parede_interna.webp, 8 KB); the outside keeps the brick.
+   The walls are one mesh with both faces. data/paredes_internas.json marks, one bit per triangle of that mesh, the faces
+   that look into the building: classified once from the geometry (a ray from each vertical face hits the wall's own back
+   at < 0,7 m on one side and the opposite wall at > 5 m on the other, facing the building centre).
+   Loaded after the page starts; until then the walls keep the brick. */
+setTimeout(async () => {
+  let wall = null; model.traverse(o => { if(o.isMesh && o.material.name === WALLS) wall = o; });
+  if(!wall || !wall.geometry.index) return;
+  const [info, tex] = await Promise.all([fetch('data/paredes_internas.json').then(r => r.json()), new THREE.TextureLoader().loadAsync('assets/parede_interna.webp')]);
+  const g = wall.geometry, I = g.index.array, n = I.length / 3;
+  if(info.triangulos !== n) return;                 // model changed: keep the brick everywhere
+  const bits = Uint8Array.from(atob(info.internas), c => c.charCodeAt(0)), out = [], inn = [];
+  for(let t = 0; t < n; t++) ((bits[t >> 3] >> (t & 7)) & 1 ? inn : out).push(I[3*t], I[3*t+1], I[3*t+2]);
+  g.setIndex([...out, ...inn]); g.clearGroups(); g.addGroup(0, out.length, 0); g.addGroup(out.length, inn.length, 1);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  tex.repeat.set(0.91 / 2.0, 0.91 / 1.0); tex.anisotropy = MAX_ANISO;   // UV unit = 0,91 m; one tile = 2 x 1 m
+  const plaster = new THREE.MeshStandardMaterial({ name: 'Parede_interna', map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0.7,
+    side: wall.material.side, clippingPlanes: [cut], clipShadows: true });
+  wall.material = [wall.material, plaster];
+}, 400);
 /* ---------- "005 Lateral Esquerda acesso BATISTERIO" (area behind the stage) ----------
    In templo.glb this group came out displaced (21 of its 41 sub-groups have non-uniform scale, 2 are mirrored).
    models/batisterio.glb is the same SKP group flattened in SketchUp (transforms baked into the faces) and exported
