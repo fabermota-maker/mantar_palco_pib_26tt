@@ -412,6 +412,12 @@ model.traverse(o => {
   boxes[name] = boxes[name] ? boxes[name].union(b) : b;
 });
 
+/* the tallest vault and the front low vault use a coarse striped texture (Plastic_02_1K) under a low-poly mirror cladding
+   (Glass_Mirror_1): both drawn with the smooth dark roof material of the other vaults, so the whole roof has one finish */
+{
+  let roofMat = null; model.traverse(o => { if(o.isMesh && o.material.name === 'Plastic_02_1K1') roofMat = o.material; });
+  if(roofMat) model.traverse(o => { if(o.isMesh && (o.material.name === 'Plastic_02_1K' || o.material.name === 'Glass_Mirror_1')) o.material = roofMat; });
+}
 /* ---------- "005 Lateral Esquerda acesso BATISTERIO" (area behind the stage) ----------
    In templo.glb this group came out displaced (21 of its 41 sub-groups have non-uniform scale, 2 are mirrored).
    models/batisterio.glb is the same SKP group flattened in SketchUp (transforms baked into the faces) and exported
