@@ -830,7 +830,13 @@ async function template(entry){             // loaded once per library entry, ba
   const b2 = new THREE.Box3().setFromObject(g), c2 = b2.getCenter(new V3());
   g.position.set(-c2.x, -b2.min.y, -c2.z);
   const holder = new THREE.Group(); holder.add(g);
-  holder.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = [cut]; }); } });
+  if(entry.luz){                                       // lit inside (drum booth): a warm light under the lid
+    const L = new THREE.PointLight(entry.luz.cor || '#ffd9a0', entry.luz.intensidade || 5, entry.luz.alcance || 4, 2);
+    L.position.set(0, b2.max.y - b2.min.y - 0.25, 0); holder.add(L);
+  }
+  holder.traverse(o => { if(o.isMesh && (Array.isArray(o.material) ? o.material : [o.material]).some(m => m.transparent)){   // acrylic: see-through, no shadow
+      o.castShadow = false; o.receiveShadow = false; o.renderOrder = 2; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.depthWrite = false; m.clippingPlanes = [cut]; }); return; }
+    if(o.isMesh){ o.castShadow = o.receiveShadow = true; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = [cut]; }); } });
   const s3 = b2.getSize(new V3());
   return (templates[entry.id] = { holder, size: { w: s3.x, h: s3.y, d: s3.z } });
 }

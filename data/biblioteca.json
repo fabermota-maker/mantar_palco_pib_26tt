@@ -58,6 +58,30 @@
     "frente": 0
   },
   {
+    "id": "bateria-aquario",
+    "nome": "Bateria com aquário acústico",
+    "categoria": "Drum",
+    "arquivo": "models/instrumentos/bateria-aquario.glb",
+    "origem": "Bateria existente (bateria.glb) + aquário acústico modelado no Blender a partir das fotos de referência",
+    "medidas": {
+      "largura": 3.12,
+      "profundidade": 3.12,
+      "altura": 3.04
+    },
+    "medidasOriginais": {
+      "largura": 3.12,
+      "profundidade": 3.12,
+      "altura": 3.04
+    },
+    "frente": 0,
+    "luz": {
+      "cor": "#ffd9a0",
+      "intensidade": 6,
+      "alcance": 4.5
+    },
+    "observacao": "Mesma bateria da biblioteca (2,50 × 1,66 × 1,59 m). Aquário proporcional a ela: diâmetro 3,12 m (cabe o conjunto com 6 cm de folga), altura 3,04 m (nas fotos o topo dos pratos fica a ~55% da altura). Base preta de 5 cm sobre rodízios, parede em acrílico fumê transparente, tampo preto de 4 cm e 7 spots de LED por dentro do tampo. Medidas a confirmar com o aquário real."
+  },
+  {
     "id": "guitarra",
     "nome": "Guitarra",
     "categoria": "Cordas",
