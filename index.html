@@ -111,6 +111,20 @@
   #buildTabs button.on{opacity:1;background:var(--acc)}
   body.building #build.collapsed ~ #buildTabs button{opacity:1;background:var(--ink)}
   #buildTabs button:hover{opacity:1}
+  #lib .kitGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #lib .kit{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff8;border:1px solid #0001;border-radius:10px;padding:8px 4px 6px;cursor:grab;user-select:none;min-width:0}
+  #lib .kit:hover{border-color:var(--acc)}
+  #lib .kit img{width:48px;height:48px;pointer-events:none}
+  #lib .kit b{font-size:10.5px;font-weight:500;line-height:1.2;text-align:center}
+  body.kitCard #build .libSearch{display:none}
+  .kitBadges{display:flex;gap:3px;pointer-events:none;transform:translateY(-50%)}
+  .kitBadges img{width:24px;height:24px;border-radius:50%;box-shadow:0 2px 6px #0004}
+  #selKit{display:flex;gap:5px;flex-wrap:wrap}
+  #selKit button{position:relative;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer}
+  #selKit button img{width:30px;height:30px;display:block}
+  #selKit button::after{content:'×';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#d62a1a;color:#fff;font:700 10px/14px sans-serif;text-align:center}
+  #dragGhost.kitGhost{width:84px}
+  #dragGhost.kitGhost img{width:56px;margin:4px auto 0}
   #build .libSearch{display:flex;align-items:center;gap:6px;background:#fff9;border:1px solid #0002;border-radius:999px;padding:6px 12px;margin-top:-6px}
   #build .libSearch:focus-within{border-color:var(--acc)}
   #build .libSearch span{color:var(--mute);font-size:15px;line-height:1}
@@ -177,6 +191,7 @@
   <div id="sel">
     <small>Selecionado</small>
     <div id="selName" class="bhint">Nenhum item selecionado</div>
+    <div id="selKit" title="Kit music deste item · clique num ícone para tirar"></div>
     <div class="row">
       <button class="b" id="rotL" type="button" disabled>⟲ 15°</button>
       <button class="b" id="rotR" type="button" disabled>⟳ 15°</button>
@@ -985,8 +1000,9 @@ function select(obj){
   const has = !!obj; ['rotL','rotR','rot90','del'].forEach(id => document.getElementById(id).disabled = !has);
   document.getElementById('selName').textContent = has
     ? `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m` : 'Nenhum item selecionado';
+  paintSelKit();
 }
-function save(){ localStorage.setItem('pib-montagem', JSON.stringify(build.items.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? build.items.indexOf(o.userData.sobre) : -1 })))); renderer.shadowMap.needsUpdate = true; }
+function save(){ localStorage.setItem('pib-montagem', JSON.stringify(build.items.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? build.items.indexOf(o.userData.sobre) : -1, ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
 function rotateSel(delta){
   const o = build.sel; if(!o) return;
   if(o.userData.sobre){ o.rotation.y += delta; attach(o, o.userData.sobre); showOutline(o); save(); return; }   // bell on its table
@@ -1033,7 +1049,7 @@ const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos'
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
-const CARDS = ['Instrumentos', 'Equip. Vídeo', 'Equip. Som'].sort(abc);
+const CARDS = ['Instrumentos', 'Equip. Vídeo', 'Equip. Som', 'Kit music.'].sort(abc);
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
@@ -1043,6 +1059,8 @@ function renderLib(){
   const el = document.getElementById('lib'); el.innerHTML = ''; thumbs.clear();
   if(!build.lib.length){ el.innerHTML = '<div class="empty">Biblioteca vazia. Envie os arquivos 3D dos instrumentos e equipamentos, com as medidas reais, para montar a biblioteca.</div>'; return; }
   document.getElementById('libTitle').textContent = libCard;
+  document.body.classList.toggle('kitCard', libCard === KIT_CARD);
+  if(libCard === KIT_CARD){ renderKit(el); return; }
   for(const cat of [...[...CATS].sort(abc), 'Outros']){
     const list = build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
     const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
@@ -1123,7 +1141,7 @@ async function setDims(e, m){
   for(const o of build.items.filter(i => i.userData.libId === e.id)){          // replace placed copies at the same spot
     const { x, y, z } = o.position, r = o.rotation.y, wasSel = build.sel === o;
     scene.remove(o); build.items = build.items.filter(i => i !== o);
-    const n = await addItem(e, x, y, z, r); if(wasSel) select(n);
+    const n = await addItem(e, x, y, z, r); if(o.userData.kit) n.userData.kit = o.userData.kit; if(wasSel) select(n);
     // keep the bell <-> table links: a resized bell stays on its table, a resized table keeps (and lifts) its bells
     if(o.userData.sobre){ n.userData.sobre = o.userData.sobre; n.userData.local = o.userData.local; n.position.y = o.userData.sobre.position.y + o.userData.sobre.userData.size.h; }
     for(const b of build.items.filter(i => i.userData.sobre === o)) b.userData.sobre = n;
@@ -1324,6 +1342,95 @@ function exitBuild(){
 }
 document.getElementById('buildBtn').onclick = () => build.active ? exitBuild() : enterBuild();
 document.getElementById('exitBuild').onclick = exitBuild;
+/* ---------- "Kit music.": round icons (legend of the user) dragged onto an instrument; each item keeps its own set
+   (userData.kit, saved with the set-up). Shown as badges over the item while building and next to it in the PDF. ---------- */
+const KIT_CARD = 'Kit music.';
+const ks = (w = 3.2) => `fill="none" stroke="#111" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`, KS = ks();
+const KIT = [
+  ['dr', 'Dirigente - DR', `<circle cx="32" cy="18" r="6" fill="#111"/><path d="M21 48V34q0-7 11-7t11 7v14z" fill="#111"/><path d="M23 31l-8-8M41 31l8-9" ${ks(4)}/><path d="M49 22l6-9" ${ks(2)}/>`],
+  ['vs', 'VS', `<text x="32" y="40" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="23" fill="#111">VS</text>`],
+  ['tomada', 'Tomada', `<path d="M27 15v9M37 15v9" ${KS}/><path d="M22 24h20v7a10 10 0 0 1-20 0z" ${KS}/><path d="M32 41v10" ${KS}/>`],
+  ['mic_ped', 'Mic. c/ pedestal', `<path d="M32 27v22M32 49l-8 7M32 49l8 7M32 49v7M32 27l7-7" ${KS}/><circle cx="42" cy="17" r="5" fill="#111"/>`],
+  ['bv', 'Backing Vocal - BV', `<circle cx="25" cy="27" r="6.5" fill="#111"/><path d="M12 50q0-13 13-13t13 13z" fill="#111"/><path d="M39 38l6-7" ${KS}/><circle cx="47" cy="29" r="3.5" fill="#111"/><path d="M45 19l2-4M51 23l4-2" ${ks(2.4)}/>`],
+  ['talkback', 'Talkback', `<path d="M23 49h18" ${ks(5)}/><path d="M32 48V38q0-9 8-13" ${KS}/><ellipse cx="43" cy="22" rx="4" ry="6.5" transform="rotate(45 43 22)" fill="#111"/>`],
+  ['di', 'Direct Box', `<rect x="15" y="21" width="34" height="22" rx="3" ${KS}/><text x="32" y="36" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="9.5" fill="#111">D.I.</text><path d="M20 43v4M44 43v4" ${KS}/>`],
+  ['p2', 'Conector P2', `<path d="M11 32h7" ${KS}/><rect x="18" y="28" width="9" height="8" rx="1.5" ${KS}/><rect x="27" y="25" width="25" height="14" rx="4" ${KS}/><text x="39.5" y="35" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="7.5" fill="#111">P2</text>`],
+  ['ret_chao', 'Retorno de Chão', `<path d="M13 45h38l-7-18H20z" ${KS}/><path d="M22 38h20M24 33h16" ${ks(2.2)}/>`],
+  ['in_ear', 'Retorno In Ear', `<rect x="19" y="15" width="9" height="13" rx="4" ${KS}/><rect x="36" y="15" width="9" height="13" rx="4" ${KS}/><path d="M23.5 28v8q0 13 8.5 13t8.5-13v-8" ${KS}/>`],
+  ['mic', 'Mic. s/ pedestal', `<circle cx="40" cy="23" r="8" fill="#111"/><path d="M34 30L19 49" ${ks(6)}/>`],
+].map(([key, nome, g]) => ({ key, nome, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.5" fill="#fff" stroke="#111" stroke-width="3"/>${g}</svg>` }));
+KIT.forEach(k => k.url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(k.svg));
+const kitOf = key => KIT.find(k => k.key === key);
+function renderKit(el){                                  // the "Kit music." card: the icons, to drag onto an instrument
+  el.innerHTML = '<div class="bhint">Arraste um ícone até um instrumento no palco. Para tirar, selecione o instrumento e clique no ícone em "Selecionado".</div><div class="kitGrid"></div>';
+  const grid = el.querySelector('.kitGrid');
+  for(const k of KIT){
+    const it = document.createElement('div'); it.className = 'kit'; it.title = `${k.nome}\nArraste até um instrumento no palco`;
+    it.innerHTML = `<img src="${k.url}" alt=""><b>${k.nome}</b>`;
+    it.addEventListener('pointerdown', ev => { ev.preventDefault(); startKit(k, ev); });
+    grid.appendChild(it);
+  }
+}
+let kitDrag = null;
+function itemAt(cx, cy){                                 // the placed item under the mouse (open pieces: by their volume)
+  ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
+  const h = rcB.intersectObjects(build.items.filter(o => o.visible), true)[0];
+  if(h){ let o = h.object; while(o.parent && !build.items.includes(o)) o = o.parent; return o; }
+  let best = null, bd = 1e9; const pt = new V3();
+  for(const o of build.items){ if(!o.visible) continue; if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = o; } } }
+  return best;
+}
+function startKit(k, ev){
+  kitDrag = { k, target: null }; controls.enabled = false;
+  ghost.classList.add('kitGhost'); ghost.querySelector('img').src = k.url; ghost.querySelector('b').textContent = k.nome;
+  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; ghost.classList.add('on');
+  document.documentElement.classList.add('dragging-item');
+}
+addEventListener('pointermove', ev => {
+  if(!kitDrag) return;
+  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+  const o = overCard(ev.clientX, ev.clientY) ? null : itemAt(ev.clientX, ev.clientY);
+  kitDrag.target = o; showOutline(o, true);
+  ghost.querySelector('b').textContent = o ? `${kitDrag.k.nome} → ${o.userData.nome}` : kitDrag.k.nome;
+});
+addEventListener('pointerup', () => {
+  if(!kitDrag) return; const { k, target } = kitDrag; kitDrag = null;
+  controls.enabled = build.active; ghost.classList.remove('on', 'kitGhost'); document.documentElement.classList.remove('dragging-item');
+  if(!target){ showOutline(build.sel); return; }
+  const kit = target.userData.kit || (target.userData.kit = []);
+  if(!kit.includes(k.key)) kit.push(k.key);
+  select(target); save();
+});
+function paintSelKit(){                                  // the selected item's icons; a click takes one off
+  const el = document.getElementById('selKit'), o = build.sel; el.innerHTML = '';
+  for(const key of (o && o.userData.kit) || []){
+    const k = kitOf(key); if(!k) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.title = `Tirar ${k.nome}`; b.innerHTML = `<img src="${k.url}" alt="${k.nome}">`;
+    b.onclick = () => { o.userData.kit = o.userData.kit.filter(x => x !== key); paintSelKit(); save(); };
+    el.appendChild(b);
+  }
+}
+const kitGroup = new THREE.Group(); scene.add(kitGroup);
+const kitLabels = new Map();                             // item -> CSS2D badge row over it
+function syncKit(){
+  kitGroup.visible = build.active;
+  for(const [o, lab] of kitLabels) if(!build.items.includes(o) || !(o.userData.kit && o.userData.kit.length)){ kitGroup.remove(lab); kitLabels.delete(o); }
+  if(!build.active) return;
+  for(const o of build.items){
+    const kit = o.userData.kit; if(!kit || !kit.length) continue;
+    let lab = kitLabels.get(o);
+    if(!lab){ const el = document.createElement('div'); el.className = 'kitBadges'; lab = new CSS2DObject(el); kitGroup.add(lab); kitLabels.set(o, lab); }
+    const sig = kit.join(); if(lab.userData.sig !== sig){ lab.userData.sig = sig; lab.element.innerHTML = kit.map(key => kitOf(key)).filter(Boolean).map(k => `<img src="${k.url}" alt="${k.nome}" title="${k.nome}">`).join(''); }
+    lab.position.set(o.position.x, o.position.y + o.userData.size.h + 0.2, o.position.z); lab.visible = o.visible;
+  }
+}
+const kitPngs = {};
+function kitPng(k){                                      // PNG of an icon, for the PDF
+  return kitPngs[k.key] || (kitPngs[k.key] = new Promise(res => {
+    const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(im, 0, 0, 192, 192); res(c.toDataURL('image/png')); };
+    im.src = k.url;
+  }));
+}
 // library + saved set-up
 try { build.lib = await (await fetch('data/biblioteca.json', { cache: 'no-store' })).json(); } catch(e){ build.lib = []; }
 { const over = JSON.parse(localStorage.getItem('pib-biblioteca-medidas') || '{}');
@@ -1337,7 +1444,7 @@ renderLib();
 try {
   const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
-  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); });
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); });
 } catch(e){}
 /* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
    Stage: the SKP dimensions of the elliptical stage ("28,00 m" wide, "10,50 m" deep).
@@ -1510,6 +1617,21 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 5.5 : 6.5); doc.setTextColor(255);
       doc.text(String(i + 1), px, py - 3.2, { align: 'center', baseline: 'middle' });
     });
+    // Kit music: each item's icons in a column just right of it on the image (as the user's example), and their count
+    const kitItems = build.items.filter(o => o.parent && o.visible && o.userData.kit && o.userData.kit.length), kitCount = new Map();
+    const KS_MM = 3.6;
+    for(const o of kitItems){
+      const keys = o.userData.kit.filter(kitOf); if(!keys.length) continue;
+      keys.forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));
+      const fb = footprintBox(o);
+      const px = M + IW / 2 + (SHOT_CX - fb.x0) / (2 * SHOT_HALF_W) * IW + 0.6;        // right edge on the image (scene -x is right)
+      const pyc = iy + IH / 2 - ((fb.z0 + fb.z1) / 2 - SHOT_CZ) / (2 * HH) * IH;
+      let py = pyc - (keys.length * KS_MM + (keys.length - 1) * 0.5) / 2;
+      for(const key of keys){
+        if(px >= M && px + KS_MM <= M + IW && py >= iy && py + KS_MM <= iy + IH) doc.addImage(await kitPng(kitOf(key)), 'PNG', px, py, KS_MM, KS_MM);
+        py += KS_MM + 0.5;
+      }
+    }
     // summary: one column per card, "quantity x name"; under the image if it fits there, otherwise at the top of page 2
     const CW = IW / LEGEND_CARDS.length, LH = 4.3, rows = Math.max(1, ...LEGEND_CARDS.map(c => groups[c].length));
     const summary = y => {
@@ -1526,11 +1648,11 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
     const sy = iy + IH + 6, summaryHere = sy + rows * LH < PH - 6;
     if(summaryHere) summary(sy);
     let pageY = 24;
-    if(!summaryHere || inst.length){ doc.addPage(); head(); }
+    if(!summaryHere || inst.length || kitCount.size){ doc.addPage(); head(); }
     if(!summaryHere) pageY = summary(pageY);
     // instruments: number, name and distance to the stage edge on each side
+    let ty = pageY;
     if(inst.length){
-      let ty = pageY;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30);
       doc.text('Instrumentos — distância até a borda do palco', M, ty);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110);
@@ -1552,6 +1674,19 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
         if(i % 2 === 0){ doc.setDrawColor(225); doc.line(M, ty + 1.6, M + IW, ty + 1.6); }
         ty += 5;
       });
+      ty += 8;
+    }
+    if(kitCount.size){                                           // legend of the Kit music icons used, with how many
+      const keys = KIT.filter(k => kitCount.has(k.key)), per = 4, cw = IW / per, rh = 11;
+      if(ty + 10 + Math.ceil(keys.length / per) * rh > PH - 8){ doc.addPage(); head(); ty = 24; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30); doc.text('Kit music — legenda', M, ty);
+      ty += 4;
+      for(let i = 0; i < keys.length; i++){
+        const k = keys[i], x = M + (i % per) * cw, y = ty + Math.floor(i / per) * rh;
+        doc.addImage(await kitPng(k), 'PNG', x, y, 8, 8);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(30);
+        doc.text(`${k.nome} (${kitCount.get(k.key)})`, x + 10, y + 5);
+      }
     }
     if(asBlob === true) return doc.output("blob");
     doc.save(`palco-pib-${now.toISOString().slice(0, 10)}.pdf`);
@@ -1915,7 +2050,7 @@ function frame(now){
   const wantPR = now - stillSince > 250 ? PR_STILL : PR_MOVING;
   if(wantPR !== renderer.getPixelRatio()){ renderer.setPixelRatio(wantPR); composer.setPixelRatio(wantPR); }
   if(AO.on){ aoQuality(wantPR === PR_STILL); composer.render(dt); } else renderer.render(scene, camera);
-  labelRenderer.render(scene, camera);
+  syncKit(); labelRenderer.render(scene, camera);
   if(!frame.manual) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
