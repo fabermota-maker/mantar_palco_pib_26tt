@@ -1446,6 +1446,15 @@ function kitPng(k){                                      // PNG of an icon, for 
     im.src = k.url;
   }));
 }
+async function instPng(o){                                 // picture of a placed instrument for its PDF card (3/4 front, transparent)
+  const tp = await template(libOf(o)), m = tp.holder.clone(true), W = 640, H = 400;
+  thumbR.setSize(W, H, false); thumbPivot.clear(); thumbPivot.add(m); m.rotation.y = 0.6;
+  const box = new THREE.Box3().setFromObject(thumbPivot), c = box.getCenter(new V3()), r = box.getSize(new V3()).length() / 2;
+  const cam = new THREE.PerspectiveCamera(26, W / H, 0.05, 200);
+  cam.position.copy(c).addScaledVector(new V3(0, 0.35, 1).normalize(), r / Math.sin(THREE.MathUtils.degToRad(13)) * 0.92); cam.lookAt(c);
+  thumbR.render(thumbScene, cam); const url = thumbR.domElement.toDataURL('image/png');
+  thumbPivot.clear(); thumbR.setSize(TW, TH, false); return url;
+}
 // library + saved set-up
 try { build.lib = await (await fetch('data/biblioteca.json', { cache: 'no-store' })).json(); } catch(e){ build.lib = []; }
 { const over = JSON.parse(localStorage.getItem('pib-biblioteca-medidas') || '{}');
@@ -1653,7 +1662,7 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
     const KS_MM = 3.6;
     for(const o of kitItems){
       const keys = o.userData.kit.filter(kitOf); if(!keys.length) continue;
-      keys.forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));
+      keys.forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));   // every icon placed counts
       const fb = footprintBox(o);
       const px = M + IW / 2 + (SHOT_CX - fb.x0) / (2 * SHOT_HALF_W) * IW + 0.6;        // right edge on the image (scene -x is right)
       const pyc = iy + IH / 2 - ((fb.z0 + fb.z1) / 2 - SHOT_CZ) / (2 * HH) * IH;
@@ -1667,49 +1676,67 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
         py += KS_MM + 0.5;
       }
     }
-    // summary: one column per card, "quantity x name"; under the image if it fits there, otherwise at the top of page 2
+    // page 2 on (always): summary, then one card per instrument (picture, name, size, Kit music around it, space on the stage)
+    doc.addPage(); head();
     const CW = IW / LEGEND_CARDS.length, LH = 4.3, rows = Math.max(1, ...LEGEND_CARDS.map(c => groups[c].length));
-    const summary = y => {
-      LEGEND_CARDS.forEach((c, k) => {
-        const list = groups[c], tot = list.reduce((s, [, q]) => s + q, 0), x = M + k * CW;
-        doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(226, 84, 31);
-        doc.text(`${c}${tot ? ` (${tot})` : ""}`, x, y);
-        doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(30);
-        if(!list.length){ doc.setTextColor(130); doc.text("Nenhum item.", x, y + LH + 0.5); }
-        list.forEach(([nome, q], r) => doc.text(`${q} × ${nome}`, x, y + (r + 1) * LH + 0.5, { maxWidth: CW - 4 }));
-      });
-      return y + (rows + 1) * LH + 4;
-    };
-    const sy = iy + IH + 6, summaryHere = sy + rows * LH < PH - 6;
-    if(summaryHere) summary(sy);
-    let pageY = 24;
-    if(!summaryHere || inst.length || kitCount.size){ doc.addPage(); head(); }
-    if(!summaryHere) pageY = summary(pageY);
-    // instruments: number, name and distance to the stage edge on each side
-    let ty = pageY;
+    LEGEND_CARDS.forEach((c, k) => {
+      const list = groups[c], tot = list.reduce((s, [, q]) => s + q, 0), x = M + k * CW;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(226, 84, 31);
+      doc.text(`${c}${tot ? ` (${tot})` : ''}`, x, 24);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(30);
+      if(!list.length){ doc.setTextColor(130); doc.text('Nenhum item.', x, 24 + LH + 0.5); }
+      list.forEach(([nome, q], r) => doc.text(`${q} × ${nome}`, x, 24 + (r + 1) * LH + 0.5, { maxWidth: CW - 4 }));
+    });
+    let ty = 24 + (rows + 1) * LH + 6;
+    const S = 60, PADT = 7, CARD_W = 87, CARD_GAP = (IW - 3 * CARD_W) / 2, CARD_H = PADT + S + 26, IS = 13;
+    const mm = v => v < 0.02 ? 'encostado' : fmtM(v) + ' m';
+    const slots = [];                                            // icon centres around the box: right side, then top, then left
+    for(let i = 0; i < 4; i++) slots.push({ dx: S, dy: 7.5 + i * (IS + 1.6), side: 'r' });
+    for(let i = 0; i < 3; i++) slots.push({ dx: S - 16 - i * 15, dy: 0, side: 't' });
+    for(let i = 0; i < 4; i++) slots.push({ dx: 0, dy: 16 + i * (IS + 1.6), side: 'l' });
     if(inst.length){
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30);
-      doc.text('Instrumentos — distância até a borda do palco', M, ty);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110);
-      doc.text('Medido da borda do instrumento até a borda do nível onde ele está (palco ou degrau). Lados vistos da plateia, como na imagem. O número é o mesmo da imagem.', M, ty + 5);
-      const colX = [M, M + 12, M + 110, M + 140, M + 175, M + 210, M + 240], heads = ['Nº', 'Instrumento', 'Onde', 'Frente', 'Lateral esq.', 'Lateral dir.', 'Fundo'];
-      const header = yy => {
-        doc.setFillColor(235, 230, 222); doc.rect(M, yy - 4, IW, 6, 'F');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(30);
-        heads.forEach((h, k) => doc.text(h, colX[k], yy));
-      };
-      ty += 13; header(ty); ty += 6;
-      const m = v => v < 0.02 ? 'encostado' : fmtM(v) + ' m';
-      inst.forEach((o, i) => {
-        if(ty > PH - 10){ doc.addPage(); head(); ty = 24; header(ty); ty += 6; }
-        const d = stageDistances(o), lvl = Math.abs(o.position.y - STAGE_FLOOR_Y) < 0.06 ? 'Palco' : 'Degrau';
-        doc.setFont('helvetica', 'bold'); doc.setTextColor(226, 84, 31); doc.text(String(i + 1), colX[0], ty);
-        doc.setFont('helvetica', 'normal'); doc.setTextColor(30);
-        [legendName(o), lvl, m(d.frente), m(d.esquerda), m(d.direita), m(d.fundo)].forEach((t, k) => doc.text(t, colX[k + 1], ty, { maxWidth: colX[k + 2] ? colX[k + 2] - colX[k + 1] - 3 : 40 }));
-        if(i % 2 === 0){ doc.setDrawColor(225); doc.line(M, ty + 1.6, M + IW, ty + 1.6); }
-        ty += 5;
-      });
+      if(ty + 6 + CARD_H > PH - 6){ doc.addPage(); head(); ty = 24; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30); doc.text('Instrumentos', M, ty);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
+      doc.text('O número é o mesmo da imagem. Espaço no palco: da borda do instrumento até a borda do nível onde ele está (palco ou degrau), lados vistos da plateia.', M, ty + 4.5);
       ty += 8;
+      for(let i = 0; i < inst.length; i++){
+        const o = inst[i], col = i % 3;
+        if(col === 0 && i > 0) ty += CARD_H + 4;
+        if(col === 0 && ty + CARD_H > PH - 4){ doc.addPage(); head(); ty = 20; }
+        const x = M + col * (CARD_W + CARD_GAP), y = ty + PADT;
+        doc.setDrawColor(20); doc.setLineWidth(1.1); doc.setFillColor(255); doc.roundedRect(x, y, S, S, 3, 3, 'FD');
+        doc.addImage(await instPng(o), 'PNG', x + 4, y + 5, S - 8, (S - 8) / 1.6);
+        doc.setFillColor(226, 84, 31); doc.circle(x + 5, y + 5, 2.6, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 7 : 8); doc.setTextColor(255); doc.text(String(i + 1), x + 5, y + 5, { align: 'center', baseline: 'middle' });
+        const nome = legendName(o).toUpperCase(), NW = S - 16; let fs = 12; doc.setFontSize(fs);   // clear of the icons on the sides
+        while(fs > 8.5 && doc.getTextWidth(nome) > NW){ fs -= 0.5; doc.setFontSize(fs); }
+        const nl = doc.splitTextToSize(nome, NW).slice(0, 2); doc.setTextColor(25);
+        doc.text(nl, x + S / 2, nl.length > 1 ? y + 42.5 : y + 45, { align: 'center', lineHeightFactor: 1.1 });
+        const md = libOf(o).medidas;
+        if(md){ doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(110);
+          doc.text(`tamanho L: ${fmtM(md.largura)} | A: ${fmtM(md.altura)} | C: ${fmtM(md.profundidade)} m`, x + S / 2, y + 51, { align: 'center' }); }
+        const kg = kitGroups(o.userData.kit || []);
+        for(let j = 0; j < Math.min(kg.length, slots.length); j++){
+          const [key, n] = kg[j], sl = slots[j], cx = x + sl.dx, cy = y + sl.dy;
+          doc.addImage(await kitPng(kitOf(key)), 'PNG', cx - IS / 2, cy - IS / 2, IS, IS);
+          if(n > 1){ doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(20);
+            if(sl.side === 'r') doc.text(n + 'X', cx + IS / 2 + 0.6, cy - IS / 2 + 2.6);
+            else if(sl.side === 't') doc.text(n + 'X', cx, cy - IS / 2 - 0.8, { align: 'center' });
+            else doc.text(n + 'X', cx - IS / 2 - 0.6, cy - IS / 2 + 2.6, { align: 'right' }); }
+        }
+        const d = stageDistances(o), onStep = Math.abs(o.position.y - STAGE_FLOOR_Y) >= 0.06, y2 = y + S + 6, TWD = 72, cw = TWD / 4;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30);
+        doc.text(onStep ? 'ESPAÇO NO DEGRAU' : 'ESPAÇO NO PALCO', x + TWD / 2, y2, { align: 'center' });
+        [['Frente', d.frente], ['Lateral esq.', d.esquerda], ['Lateral dir.', d.direita], ['Fundo', d.fundo]].forEach(([h, v], k) => {
+          const cx = x + k * cw;
+          doc.setFillColor(240, 230, 218); doc.rect(cx + 0.4, y2 + 2, cw - 0.8, 5, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(30); doc.text(h, cx + cw / 2, y2 + 5.4, { align: 'center' });
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(mm(v), cx + cw / 2, y2 + 11, { align: 'center' });
+          doc.setDrawColor(225); doc.setLineWidth(0.2); doc.line(cx + 0.4, y2 + 12.6, cx + cw - 0.4, y2 + 12.6);
+        });
+      }
+      ty += CARD_H + 8;
     }
     if(kitCount.size){                                           // legend of the Kit music icons used, with how many
       const keys = KIT.filter(k => kitCount.has(k.key)), per = 4, cw = IW / per, rh = 11;
