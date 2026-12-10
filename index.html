@@ -1657,25 +1657,9 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 5.5 : 6.5); doc.setTextColor(255);
       doc.text(String(i + 1), px, py - 3.2, { align: 'center', baseline: 'middle' });
     });
-    // Kit music: each item's icons in a column just right of it on the image (as the user's example), and their count
-    const kitItems = build.items.filter(o => o.parent && o.visible && o.userData.kit && o.userData.kit.length), kitCount = new Map();
-    const KS_MM = 3.6;
-    for(const o of kitItems){
-      const keys = o.userData.kit.filter(kitOf); if(!keys.length) continue;
-      keys.forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));   // every icon placed counts
-      const fb = footprintBox(o);
-      const px = M + IW / 2 + (SHOT_CX - fb.x0) / (2 * SHOT_HALF_W) * IW + 0.6;        // right edge on the image (scene -x is right)
-      const pyc = iy + IH / 2 - ((fb.z0 + fb.z1) / 2 - SHOT_CZ) / (2 * HH) * IH;
-      let py = pyc - (keys.length * KS_MM + (keys.length - 1) * 0.5) / 2;
-      const groupsK = kitGroups(keys); py = pyc - (groupsK.length * KS_MM + (groupsK.length - 1) * 0.5) / 2;
-      for(const [key, n] of groupsK){
-        if(px >= M && px + KS_MM <= M + IW && py >= iy && py + KS_MM <= iy + IH){
-          doc.addImage(await kitPng(kitOf(key)), 'PNG', px, py, KS_MM, KS_MM);
-          if(n > 1){ doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(20); doc.text(n + 'X', px + KS_MM + 0.4, py + KS_MM / 2, { baseline: 'middle' }); }
-        }
-        py += KS_MM + 0.5;
-      }
-    }
+    // Kit music: counted for the legend; the icons are drawn only on the instrument cards (not on the plan)
+    const kitCount = new Map();
+    for(const o of build.items) if(o.parent && o.visible && o.userData.kit) o.userData.kit.filter(kitOf).forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));
     // page 2 on (always): summary, then one card per instrument (picture, name, size, Kit music around it, space on the stage)
     doc.addPage(); head();
     const CW = IW / LEGEND_CARDS.length, LH = 4.3, rows = Math.max(1, ...LEGEND_CARDS.map(c => groups[c].length));
@@ -1688,12 +1672,12 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       list.forEach(([nome, q], r) => doc.text(`${q} × ${nome}`, x, 24 + (r + 1) * LH + 0.5, { maxWidth: CW - 4 }));
     });
     let ty = 24 + (rows + 1) * LH + 6;
-    const S = 60, PADT = 7, CARD_W = 87, CARD_GAP = (IW - 3 * CARD_W) / 2, CARD_H = PADT + S + 26, IS = 13;
+    const PER = 4, S = 48, PADT = 6.5, SLOT = (IW - 5) / PER, CARD_H = PADT + S + 23, IS = 11;   // 4 cards a row
     const mm = v => v < 0.02 ? 'encostado' : fmtM(v) + ' m';
     const slots = [];                                            // icon centres around the box: right side, then top, then left
-    for(let i = 0; i < 4; i++) slots.push({ dx: S, dy: 7.5 + i * (IS + 1.6), side: 'r' });
-    for(let i = 0; i < 3; i++) slots.push({ dx: S - 16 - i * 15, dy: 0, side: 't' });
-    for(let i = 0; i < 4; i++) slots.push({ dx: 0, dy: 16 + i * (IS + 1.6), side: 'l' });
+    for(let i = 0; i < 4; i++) slots.push({ dx: S, dy: 6 + i * (IS + 1.2), side: 'r' });
+    for(let i = 0; i < 3; i++) slots.push({ dx: S - 13 - i * 12.5, dy: 0, side: 't' });
+    for(let i = 0; i < 4; i++) slots.push({ dx: 0, dy: 13 + i * (IS + 1.2), side: 'l' });
     if(inst.length){
       if(ty + 6 + CARD_H > PH - 6){ doc.addPage(); head(); ty = 24; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30); doc.text('Instrumentos', M, ty);
@@ -1701,38 +1685,40 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.text('O número é o mesmo da imagem. Espaço no palco: da borda do instrumento até a borda do nível onde ele está (palco ou degrau), lados vistos da plateia.', M, ty + 4.5);
       ty += 8;
       for(let i = 0; i < inst.length; i++){
-        const o = inst[i], col = i % 3;
+        const o = inst[i], col = i % PER;
         if(col === 0 && i > 0) ty += CARD_H + 4;
         if(col === 0 && ty + CARD_H > PH - 4){ doc.addPage(); head(); ty = 20; }
-        const x = M + col * (CARD_W + CARD_GAP), y = ty + PADT;
+        const x = M + 5 + col * SLOT, y = ty + PADT;
         doc.setDrawColor(20); doc.setLineWidth(1.1); doc.setFillColor(255); doc.roundedRect(x, y, S, S, 3, 3, 'FD');
-        doc.addImage(await instPng(o), 'PNG', x + 4, y + 5, S - 8, (S - 8) / 1.6);
-        doc.setFillColor(226, 84, 31); doc.circle(x + 5, y + 5, 2.6, 'F');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 7 : 8); doc.setTextColor(255); doc.text(String(i + 1), x + 5, y + 5, { align: 'center', baseline: 'middle' });
-        const nome = legendName(o).toUpperCase(), NW = S - 16; let fs = 12; doc.setFontSize(fs);   // clear of the icons on the sides
-        while(fs > 8.5 && doc.getTextWidth(nome) > NW){ fs -= 0.5; doc.setFontSize(fs); }
+        doc.addImage(await instPng(o), 'PNG', x + 4, y + 4, S - 8, (S - 8) / 1.6);
+        doc.setFillColor(226, 84, 31); doc.circle(x + 4.2, y + 4.2, 2.3, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 6.5 : 7.5); doc.setTextColor(255); doc.text(String(i + 1), x + 4.2, y + 4.2, { align: 'center', baseline: 'middle' });
+        const nome = legendName(o).toUpperCase(), NW = S - 13; let fs = 10; doc.setFontSize(fs);   // clear of the icons on the sides
+        while(fs > 7.5 && doc.getTextWidth(nome) > NW){ fs -= 0.5; doc.setFontSize(fs); }
         const nl = doc.splitTextToSize(nome, NW).slice(0, 2); doc.setTextColor(25);
-        doc.text(nl, x + S / 2, nl.length > 1 ? y + 42.5 : y + 45, { align: 'center', lineHeightFactor: 1.1 });
+        doc.text(nl, x + S / 2, nl.length > 1 ? y + 34.5 : y + 37, { align: 'center', lineHeightFactor: 1.1 });
         const md = libOf(o).medidas;
-        if(md){ doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(110);
-          doc.text(`tamanho L: ${fmtM(md.largura)} | A: ${fmtM(md.altura)} | C: ${fmtM(md.profundidade)} m`, x + S / 2, y + 51, { align: 'center' }); }
+        if(md){ const tt = `tamanho L: ${fmtM(md.largura)} | A: ${fmtM(md.altura)} | C: ${fmtM(md.profundidade)} m`; let f2 = 6;
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(f2); doc.setTextColor(110);
+          while(f2 > 4.5 && doc.getTextWidth(tt) > S - 17){ f2 -= 0.25; doc.setFontSize(f2); }
+          doc.text(tt, x + S / 2, y + 42.5, { align: 'center' }); }
         const kg = kitGroups(o.userData.kit || []);
         for(let j = 0; j < Math.min(kg.length, slots.length); j++){
           const [key, n] = kg[j], sl = slots[j], cx = x + sl.dx, cy = y + sl.dy;
           doc.addImage(await kitPng(kitOf(key)), 'PNG', cx - IS / 2, cy - IS / 2, IS, IS);
-          if(n > 1){ doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(20);
-            if(sl.side === 'r') doc.text(n + 'X', cx + IS / 2 + 0.6, cy - IS / 2 + 2.6);
+          if(n > 1){ doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(20);
+            if(sl.side === 'r') doc.text(n + 'X', cx + IS / 2 + 0.5, cy - IS / 2 + 2.3);
             else if(sl.side === 't') doc.text(n + 'X', cx, cy - IS / 2 - 0.8, { align: 'center' });
             else doc.text(n + 'X', cx - IS / 2 - 0.6, cy - IS / 2 + 2.6, { align: 'right' }); }
         }
-        const d = stageDistances(o), onStep = Math.abs(o.position.y - STAGE_FLOOR_Y) >= 0.06, y2 = y + S + 6, TWD = 72, cw = TWD / 4;
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30);
+        const d = stageDistances(o), onStep = Math.abs(o.position.y - STAGE_FLOOR_Y) >= 0.06, y2 = y + S + 5, TWD = S + 12, cw = TWD / 4;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(30);
         doc.text(onStep ? 'ESPAÇO NO DEGRAU' : 'ESPAÇO NO PALCO', x + TWD / 2, y2, { align: 'center' });
         [['Frente', d.frente], ['Lateral esq.', d.esquerda], ['Lateral dir.', d.direita], ['Fundo', d.fundo]].forEach(([h, v], k) => {
           const cx = x + k * cw;
           doc.setFillColor(240, 230, 218); doc.rect(cx + 0.4, y2 + 2, cw - 0.8, 5, 'F');
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(30); doc.text(h, cx + cw / 2, y2 + 5.4, { align: 'center' });
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(mm(v), cx + cw / 2, y2 + 11, { align: 'center' });
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(6.3); doc.setTextColor(30); doc.text(h, cx + cw / 2, y2 + 5.2, { align: 'center' });
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(mm(v), cx + cw / 2, y2 + 11, { align: 'center' });
           doc.setDrawColor(225); doc.setLineWidth(0.2); doc.line(cx + 0.4, y2 + 12.6, cx + cw - 0.4, y2 + 12.6);
         });
       }
