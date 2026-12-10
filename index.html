@@ -217,7 +217,7 @@
   <h4>Cadeiras do coral</h4>
   <label>Quantidade de pessoas no coral<input type="number" id="coroN" min="0" step="1" inputmode="numeric"></label>
   <div class="bhint" id="coroHint">Calculando o espaço nos degraus…</div>
-  <div class="chk"><input type="checkbox" id="coroApoio" checked><span>+ 20 cadeiras de apoio (no palco, lado direito)</span></div>
+  <div class="chk"><input type="checkbox" id="coroApoio" checked><span>+ 20 cadeiras de apoio (degraus do lado direito, depois da escada)</span></div>
   <div class="row"><button type="button" id="coroApply">Aplicar</button><button type="button" class="alt" id="coroClear" title="Tira do palco todas as cadeiras do coral">Limpar</button></div>
   <div class="bhint">As cadeiras entram primeiro no setor central (1º), depois nos 2º e por fim nos 3º, deixando um corredor entre os setores. Depois é só arrastar cada uma para onde quiser (degraus ou palco).</div>
 </div>
@@ -1989,29 +1989,13 @@ async function choirSlots(entry){                 // every valid chair spot, sec
       for(let i = 0; sides.some(g => i < g.length); i++) for(const g of sides) if(i < g.length) row.push(g[i]);
     }
     if(row.length) groups.unshift({ nome: 'frente do palco', extra: true, rows: [row] });
-    // APOIO (user's photo): 20 chairs on the stage floor at its right end (seen from the audience = scene -x), as a straight
-    // block of 4 rows x 5 facing the audience; the free spot furthest right and back, clear of the choir rows and the items
-    const ap = [], rot0 = Math.PI - THREE.MathUtils.degToRad(entry.frente || 0), COLS = 5, ROWS = 4, px = size.w + CHAIR_GAP + 0.04;
-    const cellOK = (x, z) => {
-      const y = tierAt(x, z); if(y === null || Math.abs(y - H[0]) > 0.03) return null;
-      const proxy = { userData: { size: { w: size.w + 0.02, d: size.d, h: size.h } }, rotation: { y: rot0 }, position: new V3(x, y, z) };
-      if(!footprintOK(proxy, x, z, y, tierAt)) return null;
-      const bx = footprintBox(proxy); if(others.some(o => Math.abs(o.y - y) < 1.2 && bx.x0 < o.b.x1 && bx.x1 > o.b.x0 && bx.z0 < o.b.z1 && bx.z1 > o.b.z0)) return null;
-      const me = { x, z, r: rot0, w: size.w / 2, d: size.d / 2 };
-      if(taken.some(t => obbHit(me, t, 0.1)) || others2.some(t => obbHit(me, t, 0.1))) return null;
-      if(!chairClear(x, y, z, rot0, size)) return null;
-      return { x, y, z, rot: rot0, p: new V2(x, z), me };
-    };
-    const cands = [];
-    for(let x = -4; x >= -17; x -= 0.4) for(let z = -26; z <= -10; z += 0.4) cands.push([x, z]);
-    cands.sort((p, q) => (-q[0] + 0.6 * q[1]) - (-p[0] + 0.6 * p[1]));          // right end first, then towards the back
-    for(const [x0, z0] of cands){                 // (x0, z0): back-right chair of the block; rows go towards the audience (-z), columns to +x
-      const got = []; let ok = true;
-      for(let r = 0; r < ROWS && ok; r++) for(let c = 0; c < COLS && ok; c++){ const q = cellOK(x0 + c * px, z0 - r * ROW_PITCH); if(q) got.push(q); else ok = false; }
-      if(ok){ ap.push(...got); got.forEach(q => taken.push(q.me)); break; }
-    }
-    if(ap.length) groups.push({ nome: 'apoio', apoio: true, rows: [ap] });
   }
+  // APOIO (marked by the user): the steps at the right end seen from the audience (scene -x), past the stair access boxes.
+  // That stretch is kept for the 20 support chairs, front step first, each row from the stairs outwards; never used by the fileiras.
+  const isAp = sl => sl.li >= 0 && angOf(sl.p) < -SECTOR_2_3;
+  const ap = groups.flatMap(g => g.rows.flat()).filter(isAp).sort((p, q) => p.li - q.li || angOf(q.p) - angOf(p.p)).slice(0, APOIO);
+  groups.forEach(g => g.rows = g.rows.map(rw => rw.filter(sl => !isAp(sl))).filter(rw => rw.length));
+  if(ap.length) groups.push({ nome: 'apoio', apoio: true, rows: [ap] });
   return groups;
 }
 const FILEIRAS = [43, 44, 49, 53, 51], CHOIR_MAX = 240, APOIO = 20;   // + 20 support chairs (apoio) on the stage, right side   // chairs per row today (1ª on the stage floor, 2ª-5ª on the steps) = 240
