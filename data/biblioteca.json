@@ -338,6 +338,25 @@
     "observacao": "Câmera de cinema ARRI Alexa Plus com lente zoom Optimo e matte box, sobre tripé ENG. Medida do próprio arquivo (exportado do SketchUp em metros): 1,84 m de altura total. Sem licença informada no arquivo."
   },
   {
+    "id": "camera-slider",
+    "nome": "Câmera no slider (trilho)",
+    "categoria": "Equip. Vídeo fixos",
+    "arquivo": "models/instrumentos/camera-slider.glb",
+    "origem": "Montado no Blender: \"Câmera com tripé\" (models/instrumentos/camera-tripe.glb, mesma medida) sobre carrinho e trilho modelados a partir das fotos de referência do usuário",
+    "medidas": {
+      "largura": 3.6,
+      "profundidade": 1.02,
+      "altura": 2.021
+    },
+    "medidasOriginais": {
+      "largura": 3.6,
+      "profundidade": 1.02,
+      "altura": 2.021
+    },
+    "frente": 0,
+    "observacao": "Câmera com tripé (1,84 m) sobre carrinho (dolly) de 0,80 × 1,02 m com 8 rodas, em trilho de 2 tubos de alumínio. Medidas do trilho são provisórias (a foto não tem cota): 3,60 m de comprimento, bitola 0,62 m, tubos Ø 4 cm; altura total 2,02 m. O trilho corre na lateral, com a lente virada para a frente."
+  },
+  {
     "id": "grua-dolly",
     "nome": "Grua com dolly",
     "categoria": "Equip. Vídeo fixos",
