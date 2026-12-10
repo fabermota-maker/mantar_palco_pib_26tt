@@ -393,11 +393,11 @@ aoQuality(false);
 const labelRenderer = new CSS2DRenderer({ element: document.getElementById('labels') });
 labelRenderer.setSize(innerWidth, innerHeight);
 
-scene.add(new THREE.HemisphereLight('#fff8ee', '#b9ad9c', 0.45));   // the sky environment now gives most of the fill
-const sun = new THREE.DirectionalLight('#fff1dc', 2.6);
+scene.add(new THREE.HemisphereLight('#fff8ee', '#b9ad9c', 1.0));   // the sky environment now gives most of the fill
+const sun = new THREE.DirectionalLight('#fff1dc', 1.95);
 sun.castShadow = true;
 sun.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
-sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = isMobile ? 3 : 7; sun.shadow.blurSamples = 12;   // wide blur = soft shadow
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = isMobile ? 4 : 10; sun.shadow.blurSamples = 16;   // wide blur = soft shadow
 renderer.shadowMap.autoUpdate = false;   // the sun never moves: shadows are redrawn only when the scene changes (see frame)
 scene.add(sun, sun.target);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({ color:'#e2dccf', roughness:1 }));
