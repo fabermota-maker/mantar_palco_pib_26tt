@@ -841,7 +841,7 @@ function footprintOK(obj, x, z, y, surf = surfaceAt){         // every corner of
 /* film equipment (cameras, cranes) may also stand on the main floor in front of / between the seats (floor of the model
    at 0,464 m): never on a seat, a wall, the stage front, a column or a person figure. */
 const NAVE_Y = 0.464, NAVE_XZ = { x0: -26, x1: 24, z0: -50, z1: -16 };
-const isFilm = e => cardOf(e) === 'Equip. Film';
+const isFilm = e => cardOf(e) === 'Equip. Vídeo';
 const FILM_METAL = '#3a3b3d';                                  // dark grey for the metal of film equipment
 let naveObs = null;
 function naveObstacles(){                         // model triangles standing on the main floor (not the floor itself), in small pieces
@@ -1024,11 +1024,11 @@ function drawThumbs(now, dt){
   thumbPivot.clear();
 }
 // library card: categories in a fixed order; each new item is filed under its category
-const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Film fixos'];
+const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Vídeo fixos'];
 // side cards: every category belongs to one card (default: Instrumentos)
-const CARD_OF_CAT = { 'Equip. Film fixos': 'Equip. Film', 'Equip. fixos': 'Equip. Som' };
+const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
-const CARDS = ['Instrumentos', 'Equip. Film', 'Equip. Som'].sort(abc);
+const CARDS = ['Instrumentos', 'Equip. Vídeo', 'Equip. Som'].sort(abc);
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
@@ -1448,10 +1448,10 @@ function topShot(){
   composer.setPixelRatio(pr); composer.setSize(size.x, size.y);
   return url;
 }
-/* legend of the PDF, in three groups (one per side card): Instrumentos, Equip. Film, Equip. Som, each with name x quantity.
+/* legend of the PDF, in three groups (one per side card): Instrumentos, Equip. Vídeo, Equip. Som, each with name x quantity.
    The instruments are also numbered on the image and listed with their distance to the edge of the stage on each side
    (front, left, right, back as seen from the audience, i.e. as the image is printed). */
-const LEGEND_CARDS = ['Instrumentos', 'Equip. Film', 'Equip. Som'];          // order of the PDF legend
+const LEGEND_CARDS = ['Instrumentos', 'Equip. Vídeo', 'Equip. Som'];          // order of the PDF legend
 function stageLegend(){                                          // { card: [[name, quantity], ...] }, alphabetical
   const groups = {};
   for(const o of build.items){
