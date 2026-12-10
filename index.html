@@ -1724,16 +1724,20 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       }
       ty += CARD_H + 8;
     }
-    if(kitCount.size){                                           // legend of the Kit music icons used, with how many
-      const keys = KIT.filter(k => kitCount.has(k.key)), per = 4, cw = IW / per, rh = 11;
-      if(ty + 10 + Math.ceil(keys.length / per) * rh > PH - 8){ doc.addPage(); head(); ty = 24; }
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30); doc.text('Kit music — legenda', M, ty);
-      ty += 4;
-      for(let i = 0; i < keys.length; i++){
-        const k = keys[i], x = M + (i % per) * cw, y = ty + Math.floor(i / per) * rh;
-        doc.addImage(await kitPng(k), 'PNG', x, y, 8, 8);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(30);
-        doc.text(`${k.nome} (${kitCount.get(k.key)})`, x + 10, y + 5);
+    if(kitCount.size){                                           // compact legend of the Kit music icons used: icon + name, in a flowing line
+      const keys = KIT.filter(k => kitCount.has(k.key)), IC = 5, RH = 7;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+      let lines = 1, xx = M + 19; for(const k of keys){ const w = IC + 1.5 + doc.getTextWidth(k.nome) + 6; if(xx + w > M + IW){ lines++; xx = M + 19; } xx += w; }
+      if(ty + lines * RH > PH - 6){ doc.addPage(); head(); ty = 24; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text('Kit music:', M, ty + IC / 2, { baseline: 'middle' });
+      let x = M + 19, y = ty;
+      for(const k of keys){
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+        const w = IC + 1.5 + doc.getTextWidth(k.nome) + 6;
+        if(x + w > M + IW){ x = M + 19; y += RH; }
+        doc.addImage(await kitPng(k), 'PNG', x, y, IC, IC);
+        doc.setTextColor(30); doc.text(k.nome, x + IC + 1.5, y + IC / 2, { baseline: 'middle' });
+        x += w;
       }
     }
     if(asBlob === true) return doc.output("blob");
