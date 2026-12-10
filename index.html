@@ -117,8 +117,11 @@
   #lib .kit img{width:48px;height:48px;pointer-events:none}
   #lib .kit b{font-size:10.5px;font-weight:500;line-height:1.2;text-align:center}
   body.kitCard #build .libSearch{display:none}
-  .kitBadges{display:flex;gap:3px;pointer-events:none;transform:translateY(-50%)}
+  .kitBadges{display:flex;gap:4px;align-items:flex-end;pointer-events:none;transform:translateY(-50%)}
+  .kitBadges span{display:flex;flex-direction:column;align-items:center}
+  .kitBadges i{font:600 11px/1 'Inter Tight',sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 3px #000c;margin-bottom:2px;letter-spacing:.02em}
   .kitBadges img{width:24px;height:24px;border-radius:50%;box-shadow:0 2px 6px #0004}
+  #selKit button i{position:absolute;bottom:-5px;left:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:var(--ink);color:#fff;font:600 9px/14px sans-serif;font-style:normal;text-align:center}
   #selKit{display:flex;gap:5px;flex-wrap:wrap}
   #selKit button{position:relative;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer}
   #selKit button img{width:30px;height:30px;display:block}
@@ -1408,15 +1411,17 @@ addEventListener('pointerup', () => {
   controls.enabled = build.active; ghost.classList.remove('on', 'kitGhost'); document.documentElement.classList.remove('dragging-item');
   if(!target){ showOutline(build.sel); return; }
   const kit = target.userData.kit || (target.userData.kit = []);
-  if(!kit.includes(k.key)) kit.push(k.key);
+  kit.push(k.key);                                       // the same icon again: one more (shown as "2X", "3X"...)
   select(target); save();
 });
+const kitGroups = kit => { const m = new Map(); for(const key of kit) if(kitOf(key)) m.set(key, (m.get(key) || 0) + 1); return [...m]; };   // [key, quantity], first-added order
 function paintSelKit(){                                  // the selected item's icons; a click takes one off
   const el = document.getElementById('selKit'), o = build.sel; el.innerHTML = '';
-  for(const key of (o && o.userData.kit) || []){
-    const k = kitOf(key); if(!k) continue;
-    const b = document.createElement('button'); b.type = 'button'; b.title = `Tirar ${k.nome}`; b.innerHTML = `<img src="${k.url}" alt="${k.nome}">`;
-    b.onclick = () => { o.userData.kit = o.userData.kit.filter(x => x !== key); paintSelKit(); save(); };
+  for(const [key, n] of kitGroups((o && o.userData.kit) || [])){
+    const k = kitOf(key);
+    const b = document.createElement('button'); b.type = 'button'; b.title = `Tirar 1 ${k.nome}${n > 1 ? ` (${n} no total)` : ''}`;
+    b.innerHTML = `<img src="${k.url}" alt="${k.nome}">${n > 1 ? `<i>${n}X</i>` : ''}`;
+    b.onclick = () => { const kit = o.userData.kit; kit.splice(kit.lastIndexOf(key), 1); paintSelKit(); save(); };   // one less
     el.appendChild(b);
   }
 }
@@ -1430,7 +1435,7 @@ function syncKit(){
     const kit = o.userData.kit; if(!kit || !kit.length) continue;
     let lab = kitLabels.get(o);
     if(!lab){ const el = document.createElement('div'); el.className = 'kitBadges'; lab = new CSS2DObject(el); kitGroup.add(lab); kitLabels.set(o, lab); }
-    const sig = kit.join(); if(lab.userData.sig !== sig){ lab.userData.sig = sig; lab.element.innerHTML = kit.map(key => kitOf(key)).filter(Boolean).map(k => `<img src="${k.url}" alt="${k.nome}" title="${k.nome}">`).join(''); }
+    const sig = kit.join(); if(lab.userData.sig !== sig){ lab.userData.sig = sig; lab.element.innerHTML = kitGroups(kit).map(([key, n]) => { const k = kitOf(key); return `<span><i>${n > 1 ? n + 'X' : '&nbsp;'}</i><img src="${k.url}" alt="${k.nome}" title="${n > 1 ? n + ' × ' : ''}${k.nome}"></span>`; }).join(''); }
     lab.position.set(o.position.x, o.position.y + o.userData.size.h + 0.2, o.position.z); lab.visible = o.visible;
   }
 }
@@ -1653,8 +1658,12 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       const px = M + IW / 2 + (SHOT_CX - fb.x0) / (2 * SHOT_HALF_W) * IW + 0.6;        // right edge on the image (scene -x is right)
       const pyc = iy + IH / 2 - ((fb.z0 + fb.z1) / 2 - SHOT_CZ) / (2 * HH) * IH;
       let py = pyc - (keys.length * KS_MM + (keys.length - 1) * 0.5) / 2;
-      for(const key of keys){
-        if(px >= M && px + KS_MM <= M + IW && py >= iy && py + KS_MM <= iy + IH) doc.addImage(await kitPng(kitOf(key)), 'PNG', px, py, KS_MM, KS_MM);
+      const groupsK = kitGroups(keys); py = pyc - (groupsK.length * KS_MM + (groupsK.length - 1) * 0.5) / 2;
+      for(const [key, n] of groupsK){
+        if(px >= M && px + KS_MM <= M + IW && py >= iy && py + KS_MM <= iy + IH){
+          doc.addImage(await kitPng(kitOf(key)), 'PNG', px, py, KS_MM, KS_MM);
+          if(n > 1){ doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(20); doc.text(n + 'X', px + KS_MM + 0.4, py + KS_MM / 2, { baseline: 'middle' }); }
+        }
         py += KS_MM + 0.5;
       }
     }
