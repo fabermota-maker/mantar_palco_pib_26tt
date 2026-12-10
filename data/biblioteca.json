@@ -461,7 +461,10 @@
       "altura": 6.215
     },
     "frente": 0,
-    "observacao": "Painel em X sobre tripés. Medida do arquivo FBX (metros): 3,11 m de largura, 2,04 m de profundidade (tripés) e 6,2 m de altura; o painel em si tem 3,11 × 4,00 m. A cor é a do arquivo (cinza)."
+    "observacao": "Painel em X sobre tripés. Medida do arquivo FBX (metros): 3,11 m de largura, 2,04 m de profundidade (tripés) e 6,2 m de altura; o painel em si tem 3,11 × 4,00 m. A lâmina (material \"Material\") é mostrada em verde chroma #00B140 a pedido do usuário; os tripés mantêm a cor do arquivo.",
+    "cores": {
+      "Material": "#00b140"
+    }
   },
   {
     "id": "ribalta-led",

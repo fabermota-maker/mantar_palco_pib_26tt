@@ -905,6 +905,11 @@ async function template(entry){             // loaded once per library entry, ba
         else if(/charcoal/i.test(m.name)) m.color.set('#242527');
       });
     });
+    if(entry.cores) g.traverse(o => {                  // per-material colour override from biblioteca.json (e.g. chroma green)
+      if(o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        const c = entry.cores[m.name]; if(c){ m.color.set(c); m.metalness = 0; m.roughness = 0.9; }
+      });
+    });
   } else {
     const m = entry.medidas || { largura: 1, profundidade: 1, altura: 1 };
     g = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#9a8f80', roughness: 0.7 }));
