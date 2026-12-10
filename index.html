@@ -1193,6 +1193,7 @@ const FLOOR_PLANE = new THREE.Plane(new V3(0, 1, 0), -STAGE_FLOOR_Y), planeHit =
 const overBuildCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs')); };
 const overCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs, #layers, #hud, #pdfBtn, #coroBox')); };
 async function startNew(entry, ev){
+  if(isChoir(entry) && choirCount() >= CHOIR_MAX){ alert(`O palco já tem ${CHOIR_MAX} cadeiras do coral (o limite). Mova ou remova uma antes de pôr outra.`); return; }
   const t = thumbs.get(entry.id);
   ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';
   ghost.querySelector('b').textContent = entry.nome;
@@ -1897,7 +1898,7 @@ function tierRot(x, z, entry){
    24° = the 1º/2º division drawn by the user. Between 1º and 2º an aisle the size of one chair is left free. */
 const SECTOR_1_2 = 24, SECTOR_2_3 = 44, SECTOR_END = 60;
 function choirSectors(w){
-  const aisle = (w + 2 * CHAIR_GAP) / 2;          // half aisle each side of the 1º/2º line: one chair space free
+  const aisle = CHAIR_GAP / 2;                    // rows run continuous across the 1º/2º line (as in the real set-up); the 2 stair accesses stay free
   return [
     { nome: '1º', parts: [{ a0: -SECTOR_1_2, a1: SECTOR_1_2, m0: aisle, m1: aisle, centre: true }] },
     { nome: '2º', parts: [{ a0: SECTOR_1_2, a1: SECTOR_2_3, m0: aisle, m1: CHAIR_GAP, dir: 1 }, { a0: -SECTOR_2_3, a1: -SECTOR_1_2, m0: CHAIR_GAP, m1: aisle, dir: -1 }] },
@@ -1913,6 +1914,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
     if(l < H.length - 1){ if(edges[l + 1].length > 1) lines.push({ level: l, line: offsetLine(edges[l + 1], -(size.d / 2 + 0.05)) }); }   // tier: against the next riser
     else for(let r = 0; r < 2; r++) lines.push({ level: l, line: offsetLine(edges[l], size.d / 2 + 0.15 + r * ROW_PITCH) });          // top platform: 2 rows from its front (the row against the back wall stays free, asked by the user)
   }
+  lines.forEach((L, i) => L.id = i);
   for(const L of lines){ const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A; }
   const pointAt = (L, s) => { const A = L.len; let i = 1; while(i < A.length - 1 && A[i] < s) i++; const f = (s - A[i - 1]) / ((A[i] - A[i - 1]) || 1);
     return { p: L.line[i - 1].p.clone().lerp(L.line[i].p, f), n: L.line[i - 1].n.clone().lerp(L.line[i].n, f).normalize() }; };
@@ -1936,7 +1938,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
     const me = { x: q.p.x, z: q.p.y, r: rot, w: size.w / 2, d: size.d / 2 };
     if(taken.some(t => obbHit(me, t)) || others2.some(t => obbHit(me, t, 0.05))) return null;     // never on another chair or item
     if(!chairClear(q.p.x, y, q.p.y, rot, size)) return null;                                   // never through a wall / hidden behind one
-    return { x: q.p.x, y, z: q.p.y, rot, p: q.p, me };
+    return { x: q.p.x, y, z: q.p.y, rot, p: q.p, me, li: L.id };
   };
   const groups = [];
   for(const sec of choirSectors(size.w)){
@@ -1966,7 +1968,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
   }
   // the first row of all: on the stage floor, just in front of the first step (same sectors and aisles); then the tiers
   if(edges[1].length > 1){
-    const L = { level: 0, line: offsetLine(edges[1], -(size.d / 2 + 0.08)) };
+    const L = { level: 0, id: -1, line: offsetLine(edges[1], -(size.d / 2 + 0.08)) };
     const A = [0]; for(let i = 1; i < L.line.length; i++) A.push(A[i - 1] + L.line[i].p.distanceTo(L.line[i - 1].p)); L.len = A;
     const row = [];
     for(const sec of choirSectors(size.w)){
@@ -1988,6 +1990,13 @@ async function choirSlots(entry){                 // every valid chair spot, sec
   }
   return groups;
 }
+const FILEIRAS = [43, 44, 49, 53, 51], CHOIR_MAX = 240;   // chairs per row today (1ª on the stage floor, 2ª-5ª on the steps) = 240
+function choirRows(groups){                       // the slots row by row (front first), each from the middle outwards, capped as above
+  const by = new Map(); for(const g of groups) for(const r of g.rows) for(const sl of r) (by.get(sl.li) || by.set(sl.li, []).get(sl.li)).push(sl);
+  return [...by.keys()].sort((a, b) => a - b).slice(0, FILEIRAS.length)
+    .map((k, i) => by.get(k).sort((a, b) => Math.abs(angOf(a.p)) - Math.abs(angOf(b.p))).slice(0, FILEIRAS[i]));
+}
+const choirCount = () => build.items.filter(o => isChoir(libOf(o))).length;
 const coroBox = document.getElementById('coroBox'), coroN = document.getElementById('coroN'), coroHint = document.getElementById('coroHint');
 let coroEntry = null, coroCap = 0, coroCache = null;
 const coroKey = entry => entry.id + JSON.stringify(build.items.filter(o => !isChoir(libOf(o))).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
@@ -1998,17 +2007,17 @@ async function openCoro(entry, it){
   coroN.value = now || 20; coroBox.classList.add('open'); coroN.focus(); coroN.select();
   coroHint.textContent = 'Calculando o espaço nos degraus…';
   await new Promise(r => setTimeout(r, 30));          // let the message show first
-  const groups = await choirSlots(entry); coroCache = { key: coroKey(entry), groups }; const per = groups.map(g => g.rows.reduce((n, r) => n + r.length, 0)), tiers = groups.filter(g => !g.extra);
-  coroCap = per.reduce((a, b) => a + b, 0); coroN.max = coroCap; const extra = groups.find(g => g.extra), nx = extra ? per[groups.indexOf(extra)] : 0;
-  coroHint.textContent = (nx ? `Primeiro ${nx} numa fileira à frente dos degraus, no palco. Depois, nos degraus, mais ${coroCap - nx}: ` : `Nos degraus cabem ${coroCap - nx} cadeiras: `) + tiers.map(g => `setor ${g.nome} ${per[groups.indexOf(g)]}`).join(' · ') + (now ? `. No palco agora: ${now}.` : '.');
+  const groups = await choirSlots(entry); coroCache = { key: coroKey(entry), groups }; const rows = choirRows(groups);
+  coroCap = Math.min(CHOIR_MAX, rows.reduce((n, r) => n + r.length, 0)); coroN.max = coroCap;
+  coroHint.textContent = `Por fileira, do meio para as pontas (limite ${CHOIR_MAX}): ` + rows.map((r, i) => `${i + 1}ª${i ? '' : ' (palco)'} ${r.length}${r.length < FILEIRAS[i] ? ` de ${FILEIRAS[i]}` : ''}`).join(' · ') + `. Cabem ${coroCap}.` + (now ? ` No palco agora: ${now}.` : '');
 }
 async function applyCoro(n){
   const entry = coroEntry; if(!entry) return;
-  n = Math.max(0, Math.floor(n) || 0);
+  n = Math.max(0, Math.min(CHOIR_MAX, Math.floor(n) || 0));
   for(const o of build.items.filter(o => isChoir(libOf(o)))) scene.remove(o);
   build.items = build.items.filter(o => !isChoir(libOf(o))); select(null);
   const groups = coroCache && coroCache.key === coroKey(entry) ? coroCache.groups : await choirSlots(entry);
-  const rows = groups.flatMap(g => g.rows); let left = n;
+  const rows = choirRows(groups); let left = n;
   for(const row of rows){ if(left <= 0) break; for(const s of row.slice(0, left)) await addItem(entry, s.x, s.y, s.z, s.rot); left -= Math.min(left, row.length); }
   save(); return n - left;
 }
@@ -2016,7 +2025,7 @@ document.getElementById('coroApply').onclick = async ev => {
   const btn = ev.currentTarget; btn.disabled = true;
   const asked = parseInt(coroN.value, 10) || 0, placed = await applyCoro(asked); btn.disabled = false;
   coroBox.classList.remove('open');               // applied: the window closes
-  coroHint.textContent = placed < asked ? `Couberam ${placed} de ${asked} cadeiras (degraus + uma fileira à frente). As demais podem ser arrastadas para o palco.` : `${placed} cadeiras colocadas.`;
+  coroHint.textContent = placed < asked ? `Couberam ${placed} de ${asked} cadeiras (limite ${CHOIR_MAX}, por fileira). As demais podem ser arrastadas para o palco.` : `${placed} cadeiras colocadas.`;
 };
 coroN.addEventListener('keydown', ev => { if(ev.key === 'Enter') document.getElementById('coroApply').click(); if(ev.key === 'Escape') coroBox.classList.remove('open'); });
 document.getElementById('coroClear').onclick = () => {     // remove every choir chair from the stage
