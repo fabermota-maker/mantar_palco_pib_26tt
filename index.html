@@ -1576,14 +1576,18 @@ document.getElementById('measureBtn').onclick = () => {
    Orthographic camera straight down over the stage, audience at the bottom of the image (as seen from the seats).
    The screen (SKP material Plastic_02_1K2 and the telão image), selection outline and measure lines are hidden
    only for this one frame. The PDF is A4 landscape: title, the image, then a legend with name x quantity. */
-const SHOT_W = 3840, SHOT_H = 2160, SHOT_CX = -0.6, SHOT_CZ = -15.6, SHOT_HALF_W = 21;   // frame: 42 m wide, centred on the stage
+const SHOT_W = 3840, SHOT_H = 1720, SHOT_CX = -0.6, SHOT_CZ = -13.6, SHOT_HALF_W = 17.5;   // frame: 35 m wide, the stage and its steps
+const SHOT_CUT_Y = STAGE_FLOOR_Y + 2.2;                          // the building (walls...) is cut here in the plan: only the stage area reads
 function topShot(){
   const hh = SHOT_HALF_W * SHOT_H / SHOT_W;
   const H_CAM = 400, cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(hh / H_CAM)), SHOT_W / SHOT_H, H_CAM - 30, H_CAM + 10);
   cam.position.set(SHOT_CX, H_CAM, SHOT_CZ); cam.up.set(0, 0, 1); cam.lookAt(SHOT_CX, 0, SHOT_CZ);   // 400 m up, narrow lens: practically a plan view
   const hidden = [], hide = o => { if(o && o.visible){ o.visible = false; hidden.push(o); } };
   model.traverse(o => { if(o.isMesh && o.material && o.material.name === SCREEN) hide(o); });
-  [window.TELAO, outline, tableGhost, measure.group, world].forEach(hide);
+  [window.TELAO, outline, tableGhost, measure.group, world, ...chairMeshes].forEach(hide);   // no armchairs in the plan
+  const mine = new Set(); for(const it of build.items) it.traverse(o => mine.add(o));            // placed items are never cut
+  const shotCut = new THREE.Plane(new V3(0, -1, 0), SHOT_CUT_Y), clipped = [];
+  scene.traverse(o => { if(!o.isMesh || mine.has(o)) return; for(const m of (Array.isArray(o.material) ? o.material : [o.material])) if(m && m.clippingPlanes && !clipped.some(c => c[0] === m)){ clipped.push([m, m.clippingPlanes]); m.clippingPlanes = m.clippingPlanes.map(p => p === cut ? shotCut : p); } });   // same number of planes: no shader rebuild
   const pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2()), cutWas = cut.constant;
   cut.constant = 11;                                             // roof off
   const fogWas = scene.fog; scene.fog = null;                     // the shot camera is 400 m up: no distance fog
@@ -1596,6 +1600,7 @@ function topShot(){
   } else renderer.render(scene, cam);
   const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
   hidden.forEach(o => o.visible = true); cut.constant = cutWas; scene.fog = fogWas;
+  for(const [m, planes] of clipped) m.clippingPlanes = planes;
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); renderer.shadowMap.needsUpdate = true;
   composer.setPixelRatio(pr); composer.setSize(size.x, size.y);
   return url;
