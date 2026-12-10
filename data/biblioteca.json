@@ -335,7 +335,13 @@
       "altura": 1.844
     },
     "frente": 0,
-    "observacao": "Câmera de cinema ARRI Alexa Plus com lente zoom Optimo e matte box, sobre tripé ENG. Medida do próprio arquivo (exportado do SketchUp em metros): 1,84 m de altura total. Sem licença informada no arquivo."
+    "observacao": "Câmera de cinema ARRI Alexa Plus com lente zoom Optimo e matte box, sobre tripé ENG. Medida do próprio arquivo (exportado do SketchUp em metros): 1,84 m de altura total. Sem licença informada no arquivo.",
+    "cores": {
+      "Color_M02": "#3a3b3d",
+      "FrontColor": "#3a3b3d",
+      "Color_M04": "#333436",
+      "Color_M05": "#2e2f31"
+    }
   },
   {
     "id": "camera-slider",
@@ -354,7 +360,13 @@
       "altura": 2.021
     },
     "frente": 0,
-    "observacao": "Câmera com tripé (1,84 m) sobre carrinho (dolly) de 0,80 × 1,02 m com 8 rodas, em trilho de 2 tubos de alumínio. Medidas do trilho são provisórias (a foto não tem cota): 3,60 m de comprimento, bitola 0,62 m, tubos Ø 4 cm; altura total 2,02 m. O trilho corre na lateral, com a lente virada para a frente."
+    "observacao": "Câmera com tripé (1,84 m) sobre carrinho (dolly) de 0,80 × 1,02 m com 8 rodas, em trilho de 2 tubos de alumínio. Medidas do trilho são provisórias (a foto não tem cota): 3,60 m de comprimento, bitola 0,62 m, tubos Ø 4 cm; altura total 2,02 m. O trilho corre na lateral, com a lente virada para a frente.",
+    "cores": {
+      "Color_M02": "#3a3b3d",
+      "FrontColor": "#3a3b3d",
+      "Color_M04": "#333436",
+      "Color_M05": "#2e2f31"
+    }
   },
   {
     "id": "grua-dolly",
