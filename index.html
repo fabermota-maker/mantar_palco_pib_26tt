@@ -125,6 +125,12 @@
   #selKit button::after{content:'×';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#d62a1a;color:#fff;font:700 10px/14px sans-serif;text-align:center}
   #dragGhost.kitGhost{width:84px}
   #dragGhost.kitGhost img{width:56px;margin:4px auto 0}
+  #build .libHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #fixosBtn{font:500 10px 'Inter Tight',sans-serif;letter-spacing:.08em;color:var(--mute);background:transparent;border:1px solid #0002;border-radius:999px;padding:3px 10px;cursor:pointer;transition:all .15s}
+  #fixosBtn:hover{color:var(--ink);border-color:#0004}
+  #fixosBtn.on{color:var(--ink);background:#fff9;border-color:#0003}
+  #fixosBtn::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#0003;margin-right:6px;vertical-align:1px}
+  #fixosBtn.on::before{background:var(--acc)}
   #build .libSearch{display:flex;align-items:center;gap:6px;background:#fff9;border:1px solid #0002;border-radius:999px;padding:6px 12px;margin-top:-6px}
   #build .libSearch:focus-within{border-color:var(--acc)}
   #build .libSearch span{color:var(--mute);font-size:15px;line-height:1}
@@ -175,7 +181,7 @@
 <aside id="build" aria-label="Montar palco" data-lenis-prevent>
   <div class="head" id="buildHead" title="Deslize para a esquerda para minimizar"><h3>Montar palco</h3><button type="button" id="collapseBuild" title="Minimizar" aria-label="Minimizar">‹</button></div>
   <div class="bhint">Arraste com o mouse para girar · roda do mouse para zoom · arraste um item da biblioteca até o palco. Os itens só ficam dentro dos limites do palco.</div>
-  <small id="libTitle">Instrumentos</small>
+  <div class="libHead"><small id="libTitle">Instrumentos</small><button type="button" id="fixosBtn" class="on" title="Mostrar / ocultar os equipamentos fixos padrão do palco" aria-pressed="true">equip.fixos</button></div>
   <label class="libSearch"><span aria-hidden="true">⌕</span><input id="libSearch" type="search" placeholder="Pesquisar instrumento ou equipamento" aria-label="Pesquisar instrumento ou equipamento" autocomplete="off"></label>
   <div id="lib"></div>
   <div id="dimEdit" aria-label="Editar medidas">
@@ -1002,7 +1008,7 @@ function select(obj){
     ? `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m` : 'Nenhum item selecionado';
   paintSelKit();
 }
-function save(){ localStorage.setItem('pib-montagem', JSON.stringify(build.items.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? build.items.indexOf(o.userData.sobre) : -1, ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
+function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
 function rotateSel(delta){
   const o = build.sel; if(!o) return;
   if(o.userData.sobre){ o.rotation.y += delta; attach(o, o.userData.sobre); showOutline(o); save(); return; }   // bell on its table
@@ -1298,10 +1304,11 @@ async function endDrag(){
 renderer.domElement.addEventListener('pointerdown', ev => {           // capture: runs before OrbitControls
   if(!build.active || ev.button !== 0) return;
   ndcB.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
-  let h = rcB.intersectObjects(build.items, true)[0];
+  const pickable = build.items.filter(o => !o.userData.fixo);
+  let h = rcB.intersectObjects(pickable, true)[0];
   if(!h){                                       // open pieces (table, drum kit): a click inside the item's volume grabs it too
     let best = null, bd = 1e9; const pt = new V3();
-    for(const o of build.items){ if(!o.visible) continue; if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = { object: o, point: pt.clone() }; } } }
+    for(const o of pickable){ if(!o.visible) continue; if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = { object: o, point: pt.clone() }; } } }
     h = best;
   }
   if(h){
@@ -1324,7 +1331,9 @@ document.getElementById('rotL').onclick = () => rotateSel(-Math.PI / 12);
 document.getElementById('rotR').onclick = () => rotateSel(Math.PI / 12);
 document.getElementById('rot90').onclick = () => rotateSel(Math.PI / 2);
 document.getElementById('del').onclick = removeSel;
-document.getElementById('clearAll').onclick = () => { if(!build.items.length || !confirm('Remover todos os itens do palco?')) return; build.items.forEach(o => scene.remove(o)); build.items = []; select(null); save(); };
+document.getElementById('clearAll').onclick = () => {                 // the fixed equipment stays (it has its own button)
+  const mine = build.items.filter(o => !o.userData.fixo); if(!mine.length || !confirm('Remover todos os itens do palco?')) return;
+  mine.forEach(o => scene.remove(o)); build.items = build.items.filter(o => o.userData.fixo); select(null); save(); };
 // enter / leave
 function enterBuild(){
   if(pov.active) exitPov(); orbit.release();
@@ -1374,10 +1383,11 @@ function renderKit(el){                                  // the "Kit music." car
 let kitDrag = null;
 function itemAt(cx, cy){                                 // the placed item under the mouse (open pieces: by their volume)
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
-  const h = rcB.intersectObjects(build.items.filter(o => o.visible), true)[0];
+  const items = build.items.filter(o => o.visible && !o.userData.fixo);
+  const h = rcB.intersectObjects(items, true)[0];
   if(h){ let o = h.object; while(o.parent && !build.items.includes(o)) o = o.parent; return o; }
   let best = null, bd = 1e9; const pt = new V3();
-  for(const o of build.items){ if(!o.visible) continue; if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = o; } } }
+  for(const o of items){ if(rcB.ray.intersectBox(new THREE.Box3().setFromObject(o), pt)){ const d = pt.distanceTo(rcB.ray.origin); if(d < bd){ bd = d; best = o; } } }
   return best;
 }
 function startKit(k, ev){
@@ -1441,9 +1451,25 @@ renderLib();
   if(c.length){ el.textContent = 'Modelos 3D: '; c.forEach((e, i) => { const a = document.createElement('a'); a.href = e.credito.url; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = e.credito.texto; el.append(a, i < c.length - 1 ? ' · ' : ''); }); }
 }
+/* "equip.fixos": the stage's standard fixed equipment (cameras, crane, chroma panel, footlights, monitors), from
+   data/equip_fixos.json; shown from the start, the button next to the card title shows / hides it. Locked in place,
+   not part of the user's saved set-up; while shown it counts like any item (collisions, PDF). */
+let fixosOn = true;
+const fixosBtn = document.getElementById('fixosBtn');
+function setFixos(on){
+  fixosOn = on; fixosBtn.classList.toggle('on', on); fixosBtn.setAttribute('aria-pressed', on);
+  fixosBtn.title = (on ? 'Ocultar' : 'Mostrar') + ' os equipamentos fixos padrão do palco';
+  for(const o of build.items) if(o.userData.fixo) o.visible = on;
+  renderer.shadowMap.needsUpdate = true;
+}
+fixosBtn.onclick = () => setFixos(!fixosOn);
+let fixosList = [];
+try { fixosList = await (await fetch('data/equip_fixos.json', { cache: 'no-store' })).json(); } catch(e){}
+for(const f of fixosList){ const e = build.lib.find(l => l.id === f.id); if(e){ const o = await addItem(e, f.x, f.y, f.z, f.r); o.userData.fixo = true; } }
+const isFixedCopy = s => fixosList.some(f => f.id === s.id && Math.hypot(f.x - s.x, f.y - s.y, f.z - s.z) < 0.02 && !s.k);
 try {
   const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
-  for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
+  for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
   saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); });
 } catch(e){}
 /* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
