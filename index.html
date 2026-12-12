@@ -555,6 +555,29 @@ const STAGE_FLOOR_Y = 1.581, PLATFORM = ['M06_Steel_Smoke', 'Color_M05', 'C08_To
   PLATFORM.forEach(n => { if(boxes[n]) boxes[n].translate(new V3(0, -drop, 0)); });
 }
 
+/* ---------- wheelchair ramp (front of the stage): fill the open top of its curved end ----------
+   In the converted model the top faces of the curved end of the ramp's low wall (mesh "_003_PALCO", 1,47 m) are missing:
+   from above one saw the floor through it. Measured on the model with downward rays every 2 cm: the cells with no wall,
+   enclosed by it (0,165 m², x -7,84..-6,82, z -21,70..-20,82), are capped at the height of their neighbours (1,470-1,559 m),
+   same material; texture laid at the wall's own scale (1 tile / 6 m). The SKP is not changed. */
+{
+  let wall = null; model.traverse(o => { if(o.isMesh && o.name === '_003_PALCO') wall = o; });
+  if(wall){
+    const X0 = -8.4, Z0 = -21.96, S = 0.02, e = 0.003, pos = [], uv = [], idx = [];
+    for(const r of '13,28,28,1508 13,29,34,1534 14,28,28,1470 14,29,29,1498 14,30,30,1518 14,31,39,1534 15,28,30,1470 15,31,31,1505 15,32,42,1534 16,29,31,1470 16,32,45,1534 17,29,32,1470 17,33,33,1508 17,34,47,1534 18,29,33,1470 18,34,34,1503 18,35,50,1535 19,29,34,1470 19,35,51,1535 20,30,35,1470 20,36,36,1508 20,37,53,1536 21,30,36,1470 21,37,55,1537 22,30,39,1470 22,40,40,1486 22,41,46,1505 22,47,47,1535 22,48,48,1519 22,49,56,1537 23,30,47,1471 23,48,48,1484 23,49,50,1471 23,51,52,1493 23,53,53,1509 23,54,54,1537 23,55,55,1520 23,56,58,1537 24,30,54,1471 24,55,55,1485 24,56,57,1472 24,58,58,1493 24,59,59,1520 25,31,56,1471 25,59,59,1488 25,60,60,1520 26,31,51,1471 26,60,60,1488 26,61,61,1520 27,31,47,1471 27,61,61,1488 27,62,62,1515 27,63,63,1537 28,31,42,1470 28,62,62,1472 28,63,63,1504 28,64,64,1537 29,32,38,1470 29,63,63,1472 29,64,64,1537 30,32,33,1470 30,63,63,1472 30,64,64,1504 30,65,65,1537 31,64,64,1472 31,65,65,1504 31,66,66,1537 32,65,65,1472 32,66,66,1504 32,67,67,1537 33,66,66,1472 33,67,68,1537 34,66,67,1472 34,68,69,1537 35,67,68,1472 35,69,69,1537 36,68,68,1472 36,69,69,1504 36,70,70,1537 37,69,69,1472 37,70,71,1537 38,69,70,1472 38,71,71,1537 39,70,70,1472 39,71,71,1504 39,72,72,1537 40,71,71,1472 40,72,72,1515 41,72,72,1493 41,73,73,1537 42,72,72,1472 42,73,73,1504 42,74,74,1537 43,73,73,1472 43,74,74,1537 44,73,73,1472 44,74,74,1537 45,73,73,1472 45,74,74,1504 45,75,75,1537 46,74,74,1472 46,75,75,1537 47,74,74,1472 47,75,75,1504 47,76,76,1537 48,75,75,1472 48,76,76,1537 49,75,75,1472 49,76,76,1515 50,76,76,1493 50,77,77,1537 51,76,76,1472 51,77,77,1537 52,76,76,1537 52,77,77,1559 53,78,78,1552 54,78,78,1559 55,78,78,1559 56,78,78,1548 57,79,79,1547'.split(' ')){
+      const [j, i0, i1, hmm] = r.split(',').map(Number), y = hmm / 1000;
+      const x0 = X0 + i0 * S - S / 2 - e, x1 = X0 + i1 * S + S / 2 + e, z0 = Z0 + j * S - S / 2 - e, z1 = Z0 + j * S + S / 2 + e, b = pos.length / 3;
+      for(const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]){ pos.push(x, y, z); uv.push(0.061 * x + 0.159 * z + 2.595, -0.160 * x + 0.0635 * z + 5.276); }
+      idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const cap = new THREE.Mesh(g, wall.material); cap.name = 'tampa_rampa'; cap.receiveShadow = cap.castShadow = true;
+    scene.add(cap);
+  }
+}
+
 /* ---------- measurements taken from the geometry ---------- */
 const bld = boxes[WALLS], stg = boxes[STAGE], scr = boxes[SCREEN], seats = boxes[SEATS];
 const roofBox = ROOF.map(n=>boxes[n]).filter(Boolean).reduce((a,b)=>a.union(b), new THREE.Box3());
