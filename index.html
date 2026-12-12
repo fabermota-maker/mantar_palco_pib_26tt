@@ -772,11 +772,18 @@ function paintEye(btn, on){
 function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); paintEye(eye, on); syncPlatItems(); }
 // items standing on the platform are hidden with it (and come back with it); read from the geometry under each item
 const rcP = new THREE.Raycaster(); let platItemsReady = false;
+let platDecks = null, platArea = null;
 function onPlatform(o){
   if(o.userData.sobre) return false;                          // a bell follows its table
+  if(!platDecks){                                             // only the walkable decks (the scaffold itself is a very heavy mesh)
+    platDecks = platformMeshes.filter(m => /Color_M05|C08_Toffee_Ember/.test(m.material.name));
+    platArea = platDecks.reduce((b, m) => b.union(new THREE.Box3().setFromObject(m)), new THREE.Box3());
+  }
+  const p = o.position;                                       // quick: outside the decks' box, or below the lowest deck (3,06 m;
+  if(p.x < platArea.min.x || p.x > platArea.max.x || p.z < platArea.min.z || p.z > platArea.max.z || p.y < 3.03) return false;   // top step 3,00 m)
   for(const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]){
-    rcP.set(new V3(o.position.x + dx, o.position.y + 0.25, o.position.z + dz), new V3(0, -1, 0)); rcP.far = 0.4;
-    if(rcP.intersectObjects(platformMeshes, false).some(h => Math.abs(h.point.y - o.position.y) < 0.06)) return true;   // also when hidden
+    rcP.set(new V3(p.x + dx, p.y + 0.25, p.z + dz), new V3(0, -1, 0)); rcP.far = 0.4;
+    if(rcP.intersectObjects(platDecks, false).some(h => Math.abs(h.point.y - p.y) < 0.06)) return true;   // also when hidden
   }
   return false;
 }
@@ -1132,7 +1139,39 @@ function groupApply(dr){
   for(const [m, x, y, z, r] of dr.gpos){ m.position.set(x, y, z); m.rotation.y = r; carry(m); }
   paintGroup(true);
 }
-function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
+/* Ctrl+Z: the montagem as it was before each of the last 3 actions. Saves close together (one action that saves several
+   times, e.g. the choir "Aplicar") count as one. */
+const undo = { stack: [], last: null, t: 0, busy: false };
+function save(){
+  if(undo.busy) return;
+  const mine = build.items.filter(o => !o.userData.fixo);
+  const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })));
+  if(undo.last !== null && json !== undo.last){
+    const now = performance.now();
+    if(now - undo.t > 400){ undo.stack.push(undo.last); if(undo.stack.length > 3) undo.stack.shift(); }
+    undo.t = now;
+  }
+  undo.last = json; localStorage.setItem('pib-montagem', json); renderer.shadowMap.needsUpdate = true;
+}
+async function loadMontagem(saved){                     // puts the saved items on the stage (the fixed equipment stays)
+  const restored = [];
+  for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); });
+}
+async function undoLast(){
+  if(undo.busy || build.drag || !undo.stack.length) return;
+  undo.busy = true;
+  try {
+    const prev = undo.stack.pop();
+    select(null);
+    for(const o of build.items.filter(o => !o.userData.fixo)) scene.remove(o);
+    build.items = build.items.filter(o => o.userData.fixo);
+    await loadMontagem(JSON.parse(prev));
+    syncPlatItems(); if(typeof setFixos === 'function') setFixos(fixosOn);
+    undo.last = prev; localStorage.setItem('pib-montagem', prev); renderer.shadowMap.needsUpdate = true;
+    document.getElementById('selName').textContent = 'Desfeito' + (undo.stack.length ? ` · ainda dá para desfazer ${undo.stack.length}x` : ' · não há mais o que desfazer');
+  } finally { undo.busy = false; }
+}
 function rotateSel(delta){
   const o = build.sel; if(!o) return;
   if(o.userData.sobre){ o.rotation.y += delta; attach(o, o.userData.sobre); showOutline(o); save(); return; }   // bell on its table
@@ -1498,6 +1537,7 @@ addEventListener('pointermove', ev => {
 addEventListener('pointerup', endDrag);
 addEventListener('keydown', ev => {
   if(!build.active || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;   // typing in a field never moves or removes items
+  if((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z') && !ev.shiftKey){ ev.preventDefault(); undoLast(); return; }
   if(ev.key === 'r' || ev.key === 'R') rotateSel((ev.shiftKey ? -1 : 1) * Math.PI / 12);
   else if(ev.key === 'Delete' || ev.key === 'Backspace') removeSel();
   else if(ev.key === 'Escape') select(null);
@@ -1676,10 +1716,9 @@ try { fixosList = await (await fetch('data/equip_fixos.json', { cache: 'no-store
 for(const f of fixosList){ const e = build.lib.find(l => l.id === f.id); if(e){ const o = await addItem(e, f.x, f.y, f.z, f.r); o.userData.fixo = true; } }
 const isFixedCopy = s => fixosList.some(f => f.id === s.id && Math.hypot(f.x - s.x, f.y - s.y, f.z - s.z) < 0.02 && !s.k);
 try {
-  const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
-  for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
-  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); });
+  await loadMontagem(JSON.parse(localStorage.getItem('pib-montagem') || '[]'));
 } catch(e){}
+undo.last = localStorage.getItem('pib-montagem') || '[]';      // the starting point for Ctrl+Z
 platItemsReady = true; syncPlatItems();                         // items saved on the platform stay hidden while it is hidden
 /* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
    Stage: the SKP dimensions of the elliptical stage ("28,00 m" wide, "10,50 m" deep).
