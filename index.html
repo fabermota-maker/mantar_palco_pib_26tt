@@ -184,7 +184,7 @@
 <div id="seatTip"></div>
 <aside id="build" aria-label="Montar palco" data-lenis-prevent>
   <div class="head" id="buildHead" title="Deslize para a esquerda para minimizar"><h3>Montar palco</h3><button type="button" id="collapseBuild" title="Minimizar" aria-label="Minimizar">‹</button></div>
-  <div class="bhint">Arraste com o mouse para girar · roda do mouse para zoom · arraste um item da biblioteca até o palco. Os itens só ficam dentro dos limites do palco.</div>
+  <div class="bhint">Arraste com o mouse para girar · roda do mouse para zoom · arraste um item da biblioteca até o palco. Os itens só ficam dentro dos limites do palco. <b>Shift + clique</b> seleciona vários itens para mover juntos.</div>
   <div class="libHead"><small id="libTitle">Instrumentos</small><button type="button" id="fixosBtn" class="on" title="Mostrar / ocultar os equipamentos fixos padrão do palco" aria-pressed="true">equip.fixos</button></div>
   <label class="libSearch"><span aria-hidden="true">⌕</span><input id="libSearch" type="search" placeholder="Pesquisar instrumento ou equipamento" aria-label="Pesquisar instrumento ou equipamento" autocomplete="off"></label>
   <div id="lib"></div>
@@ -1070,12 +1070,46 @@ const tableGhost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxG
   new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true, opacity: 0.7 }));
 tableGhost.renderOrder = 20; tableGhost.visible = false; scene.add(tableGhost);
 const fmtM = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function select(obj){
+function select(obj, keepGroup = false){
   build.sel = obj; showOutline(obj);
+  if(!keepGroup || !obj) build.group.clear();
+  build.group.delete(obj); paintGroup();
   const has = !!obj; ['rotL','rotR','rot90','del'].forEach(id => document.getElementById(id).disabled = !has);
-  document.getElementById('selName').textContent = has
-    ? `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m` : 'Nenhum item selecionado';
+  document.getElementById('selName').textContent = !has ? 'Nenhum item selecionado'
+    : build.group.size ? `${build.group.size + 1} itens selecionados · arraste um deles para mover o grupo · Shift + clique tira ou põe`
+    : `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m`;
   paintSelKit();
+}
+/* multi-selection (Shift + click): build.sel is the item under the mouse, build.group the others; they move together */
+build.group = new Set();
+const groupLines = [];
+function paintGroup(ok = true){
+  let i = 0;
+  for(const o of build.group){
+    if(!build.items.includes(o) || !o.visible) continue;
+    let L = groupLines[i]; if(!L){ L = new THREE.LineSegments(outline.geometry, outline.material.clone()); L.renderOrder = 20; scene.add(L); groupLines.push(L); }
+    const { w, h, d } = o.userData.size; L.visible = true; L.position.copy(o.position); L.rotation.y = o.rotation.y; L.scale.set(w + 0.04, h + 0.04, d + 0.04);
+    L.material.color.set(ok ? '#e2541f' : '#d02020'); i++;
+  }
+  for(; i < groupLines.length; i++) groupLines[i].visible = false;
+}
+// the group follows the item being dragged by the same step; every one must land on a free, valid spot (own level)
+function groupFits(dr, x, z){
+  if(!dr.group) return true;
+  const dx = x - dr.start.x, dz = z - dr.start.z, out = [];
+  for(const g of dr.group){
+    const m = g.o, nx = g.x + dx, nz = g.z + dz;
+    if(m.userData.segue && build.moving.has(m.userData.segue)) continue;         // a monitor goes with its regente
+    const ny = surfaceAt(nx, nz, g.y + 0.6);                                  // while moving: floor + no overlap (fast);
+    if(ny === null || !chairFree(m, libOf(m), nx, ny, nz, false)) return false;   // corners and walls are checked on drop
+    out.push([m, nx, ny, nz]);
+  }
+  dr.gpos = out; return true;
+}
+function groupApply(dr){
+  if(!dr.group || !dr.gpos) return;
+  for(const [m, x, y, z] of dr.gpos){ m.position.set(x, y, z); carry(m); }
+  paintGroup(true);
 }
 function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
 function rotateSel(delta){
@@ -1091,7 +1125,7 @@ function rotateSel(delta){
   carry(o); if(o.userData.segue) follow(o, o.userData.segue);
   showOutline(o); save();
 }
-function removeSel(){ const o = build.sel; if(!o) return; removeWithBells(o); select(null); save(); }   // a table takes its bells with it
+function removeSel(){ const o = build.sel; if(!o) return; for(const g of build.group) removeWithBells(g); removeWithBells(o); select(null); save(); }   // a table takes its bells with it
 // 3D thumbnails in the card: one small renderer draws every library item in turn (turntable, ~20 fps)
 const TW = 240, TH = 180;
 const thumbs = new Map();
@@ -1300,13 +1334,14 @@ function moveDrag(cx, cy){
   if(p){
     const x = p.x - gx, z = p.z - gz, y = surfaceAt(x, z);
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
-    if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step
-    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z)){
-      dr.obj.position.set(x, y, z); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
+    if(!dr.group && isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step (alone; a group keeps its turn)
+    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z)){
+      dr.obj.position.set(x, y, z); groupApply(dr); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
     }
   }
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera);
-  if(!p && isFilm(ent)){                          // film equipment: also on the main floor, in front of / between the seats
+  if(dr.group) paintGroup(false);                 // the group waits at its last valid spot, outlined in red
+  if(!p && isFilm(ent) && !dr.group){             // film equipment: also on the main floor, in front of / between the seats
     FLOOR_PLANE.constant = -NAVE_Y;
     if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){
       const x = planeHit.x - gx, z = planeHit.z - gz;
@@ -1325,10 +1360,10 @@ function moveDrag(cx, cy){
   }
   dr.ok = false; showOutline(dr.obj, false);
 }
-function chairFree(obj, ent, x, y, z){           // choir chairs: no overlap with other items, no wall through them
+function chairFree(obj, ent, x, y, z, walls = true){           // choir chairs: no overlap with other items, no wall through them
   const me = { x, z, r: obj.rotation.y, w: obj.userData.size.w / 2, d: obj.userData.size.d / 2 }, ch = isChoir(ent);
-  for(const o of build.items){ if(o === obj || !o.visible || (!ch && !isChoir(libOf(o)))) continue; if(Math.abs(o.position.y - y) > 1.2) continue; if(obbHit(me, obb(o))) return false; }
-  return !ch || chairClear(x, y, z, obj.rotation.y, obj.userData.size);
+  for(const o of build.items){ if(o === obj || !o.visible || (build.moving && build.moving.has(o)) || (!ch && !isChoir(libOf(o)))) continue; if(Math.abs(o.position.y - y) > 1.2) continue; if(obbHit(me, obb(o))) return false; }
+  return !ch || !walls || chairClear(x, y, z, obj.rotation.y, obj.userData.size);
 }
 function bellDrag(dr, cx, cy, ent){
   const sz = dr.obj.userData.size; tableGhost.visible = false; dr.support = null; dr.autoTable = null;
@@ -1365,13 +1400,29 @@ async function addRetornos(o){                          // regente: one floor mo
   }
 }
 async function endDrag(){
+  if(dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; if(build.drag && dragXY) moveDrag(...dragXY); }
   const dr = build.drag; if(!dr) return; build.drag = null; controls.enabled = build.active; tableGhost.visible = false;
   ghost.classList.remove('on'); document.documentElement.classList.remove('dragging-item');
   buildCard.classList.remove('returning');
   if(!dr.obj){ return; }                                                  // still loading: startNew cleans up
+  build.moving = null;
   if(dr.returning){                                                       // dropped on the card: put it back (remove from the stage)
+    if(dr.group) for(const g of dr.group) removeWithBells(g.o);          // the whole selection goes back
     removeWithBells(dr.obj); select(null); save(); return;               // a table goes back with its bells
   }
+  if(dr.group){                                                          // on drop: the full check (every corner, walls) for the group
+    if(!dr.ok && dr.last) dr.obj.position.copy(dr.last);                  // (red at the end: the group is at its last valid step)
+    build.moving = new Set([dr.obj, ...dr.group.map(g => g.o)]);
+    const bad = dr.group.some(({ o: m }) => !(m.userData.segue && build.moving.has(m.userData.segue)) &&
+      (!footprintOK(m, m.position.x, m.position.z, m.position.y) || !chairFree(m, libOf(m), m.position.x, m.position.y, m.position.z)));
+    build.moving = null;
+    if(bad){                                                               // the whole group goes back where it was
+      dr.obj.position.copy(dr.start); if(dr.lastRot !== undefined) dr.obj.rotation.y = dr.lastRot;
+      for(const g of dr.group) g.o.position.set(g.x, g.y, g.z);
+      dr.ok = false; dr.last = dr.start;
+    }
+  }
+  if(dr.group){ carry(dr.obj); for(const g of dr.group){ carry(g.o); const L = g.o.userData.segue; if(L && build.items.includes(L)) follow(g.o, L); } paintGroup(true); }
   if(!dr.ok){
     if(dr.isNew){ scene.remove(dr.obj); build.items = build.items.filter(i => i !== dr.obj); select(null); return; }
     if(dr.last){ dr.obj.position.copy(dr.last); if(dr.lastRot !== undefined) dr.obj.rotation.y = dr.lastRot; }   // back to its last valid spot
@@ -1395,13 +1446,34 @@ renderer.domElement.addEventListener('pointerdown', ev => {           // capture
   }
   if(h){
     let o = h.object; while(o.parent && !build.items.includes(o)) o = o.parent;
-    controls.enabled = false; select(o);
+    controls.enabled = false;
+    const inSel = o === build.sel || build.group.has(o);
+    if(ev.shiftKey && build.sel && inSel && build.group.size){            // Shift + click on a selected one: take it out
+      if(o === build.sel){ const nx = build.group.values().next().value; build.group.delete(nx); build.sel = nx; } else build.group.delete(o);
+      select(build.sel, true); return;
+    }
+    if(ev.shiftKey && build.sel && !inSel){ if(!o.userData.sobre) build.group.add(build.sel); select(o, true); }   // add it (a bell stays with its table)
+    else if(inSel && build.group.size){ if(o !== build.sel){ build.group.add(build.sel); select(o, true); } }   // drag the group by this one
+    else select(o);
+    if(o.userData.sobre || needsSupport(libOf(o))) select(o);                // a bell moves alone, on tables
     // grab offset from where the click touched the item itself (a ray to the floor would pass behind it)
     build.drag = { obj: o, isNew: false, ok: true, last: o.position.clone(), lastRot: o.rotation.y, grab: needsSupport(libOf(o)) ? null : new V3(h.point.x - o.position.x, 0, h.point.z - o.position.z) };
+    const grp = [...build.group].filter(m => build.items.includes(m) && m.visible && !m.userData.sobre);
+    if(grp.length){
+      build.drag.start = o.position.clone();
+      build.drag.group = grp.map(m => ({ o: m, x: m.position.x, y: m.position.y, z: m.position.z }));
+      build.moving = new Set([o, ...grp]);
+    }
     document.documentElement.classList.add('dragging-item');
   } else if(!ev.shiftKey) select(null);
 }, { capture: true });
-addEventListener('pointermove', ev => { if(build.drag) moveDrag(ev.clientX, ev.clientY); });
+let dragRaf = 0, dragXY = null;
+addEventListener('pointermove', ev => {
+  if(!build.drag) return;
+  if(!build.drag.group) return moveDrag(ev.clientX, ev.clientY);
+  dragXY = [ev.clientX, ev.clientY];                                  // a group: at most one step per frame
+  if(!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if(build.drag && dragXY) moveDrag(...dragXY); });
+});
 addEventListener('pointerup', endDrag);
 addEventListener('keydown', ev => {
   if(!build.active || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;   // typing in a field never moves or removes items
