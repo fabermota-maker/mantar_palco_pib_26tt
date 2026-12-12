@@ -1094,21 +1094,42 @@ function paintGroup(ok = true){
   for(; i < groupLines.length; i++) groupLines[i].visible = false;
 }
 // the group follows the item being dragged by the same step; every one must land on a free, valid spot (own level)
-function groupFits(dr, x, z){
+// On the floor the group keeps its shape (same step for all). On the tiers it follows the curve: each item's offset seen from
+// the dragged one (side / front-back, in its own turn) is laid along the step's arc around the tiers' centre (TIER_C): side =
+// the same distance along the arc, behind = farther up; a choir chair on a step turns like the step.
+function groupFits(dr, x, z, y){
   if(!dr.group) return true;
+  const onTier = y !== null && y > STAGE_FLOOR_Y + 0.15;
+  const ra = Math.atan2(x - TIER_C.x, z - TIER_C.y), rr = Math.hypot(x - TIER_C.x, z - TIER_C.y), rt = dr.obj.rotation.y;
+  const side = Math.sign(Math.cos(rt) * Math.cos(ra) + Math.sin(rt) * Math.sin(ra)) || 1;   // the item's side axis along +angle or -angle
+  const c0 = Math.cos(dr.rot0), s0 = Math.sin(dr.rot0);
   const dx = x - dr.start.x, dz = z - dr.start.z, out = [];
   for(const g of dr.group){
-    const m = g.o, nx = g.x + dx, nz = g.z + dz;
+    const m = g.o, ent = libOf(m);
     if(m.userData.segue && build.moving.has(m.userData.segue)) continue;         // a monitor goes with its regente
-    const ny = surfaceAt(nx, nz, g.y + 0.6);                                  // while moving: floor + no overlap (fast);
-    if(ny === null || !chairFree(m, libOf(m), nx, ny, nz, false)) return false;   // corners and walls are checked on drop
-    out.push([m, nx, ny, nz]);
+    let nx = g.x + dx, nz = g.z + dz;
+    if(onTier){
+      const ox = g.x - dr.start.x, oz = g.z - dr.start.z, lx = ox * c0 - oz * s0, lz = ox * s0 + oz * c0;   // offset in the dragged item's frame
+      const r = rr - lz, a = ra + side * lx / Math.max(r, 1);                  // its front (+z) faces the audience = toward TIER_C
+      nx = TIER_C.x + r * Math.sin(a); nz = TIER_C.y + r * Math.cos(a);
+    }
+    const ny = surfaceAt(nx, nz, Math.max(g.y, y ?? g.y) + 0.6);                                  // while moving: floor + no overlap (fast);
+    if(ny === null) return false;
+    let nr = m.rotation.y;
+    if(isChoir(ent) && ny > STAGE_FLOOR_Y + 0.15){ const t = tierRot(nx, nz, ent); if(t !== null) nr = t; }
+    const keep = m.rotation.y; m.rotation.y = nr;
+    const surf = platformOn ? surfaceAt : (px, pz) => tierAt(px, pz);         // fast copy of the steps
+    if(g.fp0 === undefined){ const k = m.rotation.y; m.rotation.y = g.r; g.fp0 = footprintOK(m, g.x, g.z, g.y, surf); m.rotation.y = nr; }   // an item already a bit over an edge (auto-filled rows) is not held to it
+    const free = (!g.fp0 || footprintOK(m, nx, nz, ny, surf))                 // corners on the same level
+      && chairFree(m, ent, nx, ny, nz, false);                                // walls are checked on drop
+    m.rotation.y = keep; if(!free) return false;
+    out.push([m, nx, ny, nz, nr]);
   }
   dr.gpos = out; return true;
 }
 function groupApply(dr){
   if(!dr.group || !dr.gpos) return;
-  for(const [m, x, y, z] of dr.gpos){ m.position.set(x, y, z); carry(m); }
+  for(const [m, x, y, z, r] of dr.gpos){ m.position.set(x, y, z); m.rotation.y = r; carry(m); }
   paintGroup(true);
 }
 function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
@@ -1334,8 +1355,8 @@ function moveDrag(cx, cy){
   if(p){
     const x = p.x - gx, z = p.z - gz, y = surfaceAt(x, z);
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
-    if(!dr.group && isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step (alone; a group keeps its turn)
-    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z)){
+    if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step (alone; a group keeps its turn)
+    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z, y)){
       dr.obj.position.set(x, y, z); groupApply(dr); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
     }
   }
@@ -1414,12 +1435,12 @@ async function endDrag(){
     if(!dr.ok && dr.last) dr.obj.position.copy(dr.last);                  // (red at the end: the group is at its last valid step)
     build.moving = new Set([dr.obj, ...dr.group.map(g => g.o)]);
     const bad = dr.group.some(({ o: m }) => !(m.userData.segue && build.moving.has(m.userData.segue)) &&
-      (!footprintOK(m, m.position.x, m.position.z, m.position.y) || !chairFree(m, libOf(m), m.position.x, m.position.y, m.position.z)));
+      ((dr.group.find(g => g.o === m).fp0 !== false && !footprintOK(m, m.position.x, m.position.z, m.position.y)) || !chairFree(m, libOf(m), m.position.x, m.position.y, m.position.z)));
     build.moving = null;
     if(bad){                                                               // the whole group goes back where it was
-      dr.obj.position.copy(dr.start); if(dr.lastRot !== undefined) dr.obj.rotation.y = dr.lastRot;
-      for(const g of dr.group) g.o.position.set(g.x, g.y, g.z);
-      dr.ok = false; dr.last = dr.start;
+      dr.obj.position.copy(dr.start); dr.obj.rotation.y = dr.rot0;
+      for(const g of dr.group){ g.o.position.set(g.x, g.y, g.z); g.o.rotation.y = g.r; }
+      dr.ok = false; dr.last = dr.start; dr.lastRot = dr.rot0;
     }
   }
   if(dr.group){ carry(dr.obj); for(const g of dr.group){ carry(g.o); const L = g.o.userData.segue; if(L && build.items.includes(L)) follow(g.o, L); } paintGroup(true); }
@@ -1460,8 +1481,8 @@ renderer.domElement.addEventListener('pointerdown', ev => {           // capture
     build.drag = { obj: o, isNew: false, ok: true, last: o.position.clone(), lastRot: o.rotation.y, grab: needsSupport(libOf(o)) ? null : new V3(h.point.x - o.position.x, 0, h.point.z - o.position.z) };
     const grp = [...build.group].filter(m => build.items.includes(m) && m.visible && !m.userData.sobre);
     if(grp.length){
-      build.drag.start = o.position.clone();
-      build.drag.group = grp.map(m => ({ o: m, x: m.position.x, y: m.position.y, z: m.position.z }));
+      build.drag.start = o.position.clone(); build.drag.rot0 = o.rotation.y;
+      build.drag.group = grp.map(m => ({ o: m, x: m.position.x, y: m.position.y, z: m.position.z, r: m.rotation.y }));
       build.moving = new Set([o, ...grp]);
     }
     document.documentElement.classList.add('dragging-item');
