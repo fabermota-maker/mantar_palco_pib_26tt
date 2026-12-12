@@ -690,5 +690,33 @@
       "frente": 0
     },
     "observacao": "Ao ser colocado no palco entram junto 2 caixas de retorno de chão (JBL JRX 200), uma de cada lado, viradas para ele. Altura 1,75 m de referência."
+  },
+  {
+    "id": "backvocal",
+    "nome": "BackVocal (BV)",
+    "categoria": "Direção",
+    "sprite": "assets/backvocal.svg",
+    "origem": "Figura 2D desenhada para a LP (de frente, cantando com microfone de mão)",
+    "medidas": {
+      "largura": 0.55,
+      "profundidade": 0.35,
+      "altura": 1.68
+    },
+    "frente": 0,
+    "observacao": "Altura 1,68 m de referência. Conjunto padrão BV-01: In Ear + Mic. sem pedestal."
+  },
+  {
+    "id": "dirigente",
+    "nome": "Dirigente (DR)",
+    "categoria": "Direção",
+    "sprite": "assets/dirigente.svg",
+    "origem": "Figura 2D desenhada para a LP (de frente, microfone numa mão e a outra levantada)",
+    "medidas": {
+      "largura": 0.6,
+      "profundidade": 0.35,
+      "altura": 1.78
+    },
+    "frente": 0,
+    "observacao": "Altura 1,78 m de referência. Conjuntos padrão pela ordem: DR-01 In Ear + Mic. sem pedestal; DR-02 e DR-03 In Ear + Mic. com pedestal + D.I."
   }
 ]

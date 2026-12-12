@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 916" width="300" height="916">
+  <!-- 2D figure of a backing vocal (BV), front view, singing with a handheld microphone -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- long hair, behind -->
+    <path d="M98 100Q98 44 150 42Q202 44 202 100L210 238Q150 254 90 238Z" fill="#3a2a22"/>
+    <!-- trousers -->
+    <path d="M92 476H208L198 878H158L150 576L142 878H102Z" fill="#2b2d33"/>
+    <ellipse cx="122" cy="886" rx="28" ry="13" fill="#141414"/>
+    <ellipse cx="178" cy="886" rx="28" ry="13" fill="#141414"/>
+    <!-- arm hanging (her right) -->
+    <path d="M98 200L76 336L80 452" stroke="#8a3b4a" stroke-width="32" fill="none"/>
+    <circle cx="80" cy="466" r="15" fill="#c99a7a"/>
+    <!-- blouse -->
+    <path d="M94 186Q150 166 206 186L220 334L212 484Q150 496 88 484L80 334Z" fill="#8a3b4a"/>
+    <!-- neck and face -->
+    <rect x="137" y="128" width="26" height="46" rx="10" fill="#c99a7a"/>
+    <ellipse cx="150" cy="104" rx="35" ry="43" fill="#d2a585"/>
+    <path d="M114 92Q118 56 150 54Q184 56 188 92Q170 70 150 72Q128 72 114 92Z" fill="#3a2a22"/>
+    <!-- arm with the microphone up to the mouth (her left) -->
+    <path d="M202 200L238 318L182 186" stroke="#8a3b4a" stroke-width="32" fill="none"/>
+    <path d="M176 176L162 140" stroke="#1d1d1f" stroke-width="9" fill="none"/>
+    <circle cx="159" cy="132" r="11" fill="#1d1d1f"/>
+    <circle cx="180" cy="180" r="15" fill="#c99a7a"/>
+  </g>
+</svg>

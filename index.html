@@ -1409,9 +1409,11 @@ const CONJ = {
        [...IE, ...DI(4), 'click', 'talkback', 'vs'], [...IE, ...DI(6), 'talkback', 'vs'], [...IE, ...DI(4), 'click', 'talkback']],   // TC-04..06
   PN: [['in_ear', 'mic']],                                                                                   // PN-02 piano acústico (the grand piano)
   RG: [['in_ear', 'talkback']],                                                                              // RG-01 regente
+  BV: [['in_ear', 'mic']],                                                                                   // BV-01 backing vocal
+  DR: [['in_ear', 'mic'], ['in_ear', 'mic_ped', 'di'], ['in_ear', 'mic_ped', 'di']],                         // DR-01, DR-02 (+ violão), DR-03 (+ piano)
 };
 const CONJ_OF = { violao: 'VL', 'violao-suporte': 'VL', guitarra: 'GT', 'guitarra-eletrica-suporte': 'GT', 'baixo-eletrico-suporte': 'BX', contrabaixo: 'BX',
-  teclado: 'TC', 'piano-de-cauda': 'PN', regente: 'RG' };
+  teclado: 'TC', 'piano-de-cauda': 'PN', regente: 'RG', backvocal: 'BV', dirigente: 'DR' };
 function defaultKit(entry, self){                        // the set for a new instrument of this kind, by how many are already on the stage
   const k = CONJ_OF[entry.id]; if(!k) return [];
   const n = build.items.filter(o => o !== self && !o.userData.fixo && CONJ_OF[o.userData.libId] === k).length, sets = CONJ[k];
