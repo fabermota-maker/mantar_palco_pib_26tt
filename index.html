@@ -1026,11 +1026,18 @@ function attach(bell, table){
   const dx = bell.position.x - table.position.x, dz = bell.position.z - table.position.z;
   bell.userData.local = { x: dx * c + dz * sn, z: -dx * sn + dz * c, r: bell.rotation.y - table.rotation.y };
 }
-function carry(t){                                   // keep the bells on a table when it moves / turns
+function carry(t){                                   // keep the bells on a table / the regente's monitors with him when it moves / turns
   const a = t.rotation.y, c = Math.cos(a), sn = Math.sin(a), top = t.position.y + t.userData.size.h;
   for(const b of bellsOn(t)){ const L = b.userData.local; b.position.set(t.position.x + L.x * c + L.z * sn, top, t.position.z - L.x * sn + L.z * c); b.rotation.y = t.rotation.y + L.r; b.visible = t.visible; }
+  for(const m of followers(t)){ const L = m.userData.localF; m.position.set(t.position.x + L.x * c + L.z * sn, t.position.y, t.position.z - L.x * sn + L.z * c); m.rotation.y = t.rotation.y + L.r; m.visible = t.visible; }
 }
-function removeWithBells(o){ for(const b of bellsOn(o)) scene.remove(b); scene.remove(o); build.items = build.items.filter(i => i !== o && i.userData.sobre !== o); }
+const followers = t => build.items.filter(i => i.userData.segue === t);
+function follow(m, t){                               // m keeps its place / turn relative to t (on the same floor level)
+  m.userData.segue = t; const a = -t.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  const dx = m.position.x - t.position.x, dz = m.position.z - t.position.z;
+  m.userData.localF = { x: dx * c + dz * sn, z: -dx * sn + dz * c, r: m.rotation.y - t.rotation.y };
+}
+function removeWithBells(o){ for(const b of [...bellsOn(o), ...followers(o)]) scene.remove(b); scene.remove(o); build.items = build.items.filter(i => i !== o && i.userData.sobre !== o && i.userData.segue !== o); }
 function pointerOnSupport(cx, cy){
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
   const sups = build.items.filter(o => isSupport(o) && o.visible);
@@ -1057,7 +1064,7 @@ function select(obj){
     ? `${obj.userData.nome} · L ${fmtM(obj.userData.size.w)} · A ${fmtM(obj.userData.size.h)} · P ${fmtM(obj.userData.size.d)} m` : 'Nenhum item selecionado';
   paintSelKit();
 }
-function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
+function save(){ const mine = build.items.filter(o => !o.userData.fixo); localStorage.setItem('pib-montagem', JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })))); renderer.shadowMap.needsUpdate = true; }
 function rotateSel(delta){
   const o = build.sel; if(!o) return;
   if(o.userData.sobre){ o.rotation.y += delta; attach(o, o.userData.sobre); showOutline(o); save(); return; }   // bell on its table
@@ -1068,7 +1075,7 @@ function rotateSel(delta){
   const onNave = isFilm(libOf(o)) && o.position.y < STAGE_FLOOR_Y - 0.3;   // film equipment standing on the main floor
   const fits = onNave ? naveFree(o, o.position.x, o.position.z) : footprintOK(o, o.position.x, o.position.z, o.position.y);
   if(!fits){ o.rotation.y = old; o.position.x = ox; o.position.z = oz; }   // only if it still fits
-  if(isSupport(o)) carry(o);
+  carry(o); if(o.userData.segue) follow(o, o.userData.segue);
   showOutline(o); save();
 }
 function removeSel(){ const o = build.sel; if(!o) return; removeWithBells(o); select(null); save(); }   // a table takes its bells with it
@@ -1200,7 +1207,7 @@ async function setDims(e, m){
     // keep the bell <-> table links: a resized bell stays on its table, a resized table keeps (and lifts) its bells
     if(o.userData.sobre){ n.userData.sobre = o.userData.sobre; n.userData.local = o.userData.local; n.position.y = o.userData.sobre.position.y + o.userData.sobre.userData.size.h; }
     for(const b of build.items.filter(i => i.userData.sobre === o)) b.userData.sobre = n;
-    if(isSupport(n)) carry(n);
+    carry(n);
   }
   save(); renderLib();
 }
@@ -1282,7 +1289,7 @@ function moveDrag(cx, cy){
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
     if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step
     if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z)){
-      dr.obj.position.set(x, y, z); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; if(isSupport(dr.obj)) carry(dr.obj); showOutline(dr.obj, true); return;
+      dr.obj.position.set(x, y, z); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
     }
   }
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera);
@@ -1301,7 +1308,7 @@ function moveDrag(cx, cy){
   if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){
     dr.obj.position.set(planeHit.x - gx, yLevel, planeHit.z - gz); dr.obj.visible = true;
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, dr.obj.position.x, dr.obj.position.z);
-    if(isSupport(dr.obj)) carry(dr.obj);
+    carry(dr.obj);
   }
   dr.ok = false; showOutline(dr.obj, false);
 }
@@ -1340,7 +1347,8 @@ async function addRetornos(o){                          // regente: one floor mo
   const a = o.rotation.y, c = Math.cos(a), sn = Math.sin(a);
   for(const sg of [-1, 1]){
     const lx = sg * R.lado, lz = R.frente || 0, x = o.position.x + lx * c + lz * sn, z = o.position.z - lx * sn + lz * c;
-    await addItem(e, x, o.position.y, z, Math.atan2(o.position.x - x, o.position.z - z) - THREE.MathUtils.degToRad(e.frente || 0));
+    const m = await addItem(e, x, o.position.y, z, Math.atan2(o.position.x - x, o.position.z - z) - THREE.MathUtils.degToRad(e.frente || 0));
+    if(m) follow(m, o);
   }
 }
 async function endDrag(){
@@ -1354,11 +1362,12 @@ async function endDrag(){
   if(!dr.ok){
     if(dr.isNew){ scene.remove(dr.obj); build.items = build.items.filter(i => i !== dr.obj); select(null); return; }
     if(dr.last){ dr.obj.position.copy(dr.last); if(dr.lastRot !== undefined) dr.obj.rotation.y = dr.lastRot; }   // back to its last valid spot
-    if(isSupport(dr.obj)) carry(dr.obj);
+    carry(dr.obj);
   } else if(dr.autoTable){                                               // bell dropped on the floor: create its table under it
     const a = dr.autoTable, t = await addItem(a.entry, a.x, a.y, a.z, a.rot); attach(dr.obj, t);
   } else if(dr.support){ attach(dr.obj, dr.support); }
   if(dr.ok && dr.isNew && libOf(dr.obj).retornos) await addRetornos(dr.obj);
+  if(dr.obj.userData.segue) follow(dr.obj, dr.obj.userData.segue);
   showOutline(dr.obj, true); save();
 }
 renderer.domElement.addEventListener('pointerdown', ev => {           // capture: runs before OrbitControls
@@ -1440,7 +1449,7 @@ const CONJ = {
   TC: [[...IE, ...DI(2)], [...IE, ...DI(2), 'talkback'], [...IE, ...DI(2), 'click', 'talkback'],             // TC-01..03
        [...IE, ...DI(4), 'click', 'talkback', 'vs'], [...IE, ...DI(6), 'talkback', 'vs'], [...IE, ...DI(4), 'click', 'talkback']],   // TC-04..06
   PN: [['in_ear', 'mic']],                                                                                   // PN-02 piano acústico (the grand piano)
-  RG: [['in_ear', 'talkback']],                                                                              // RG-01 regente
+  RG: [['in_ear', 'talkback', 'ret_chao', 'ret_chao']],                                                                           // RG-01 regente
   BV: [['in_ear', 'mic']],                                                                                   // BV-01 backing vocal
   DR: [['in_ear', 'mic'], ['in_ear', 'mic_ped', 'di'], ['in_ear', 'mic_ped', 'di']],                         // DR-01, DR-02 (+ violão), DR-03 (+ piano)
 };
@@ -1563,7 +1572,7 @@ const isFixedCopy = s => fixosList.some(f => f.id === s.id && Math.hypot(f.x - s
 try {
   const saved = JSON.parse(localStorage.getItem('pib-montagem') || '[]'), restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
-  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); });
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); });
 } catch(e){}
 platItemsReady = true; syncPlatItems();                         // items saved on the platform stay hidden while it is hidden
 /* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
