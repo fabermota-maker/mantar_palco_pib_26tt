@@ -756,7 +756,27 @@ function paintEye(btn, on){
   btn.setAttribute('aria-pressed', on);
   btn.title = btn.ariaLabel = (on ? 'Ocultar ' : 'Mostrar ') + btn.dataset.name;
 }
-function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); paintEye(eye, on); }
+function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); paintEye(eye, on); syncPlatItems(); }
+// items standing on the platform are hidden with it (and come back with it); read from the geometry under each item
+const rcP = new THREE.Raycaster(); let platItemsReady = false;
+function onPlatform(o){
+  if(o.userData.sobre) return false;                          // a bell follows its table
+  for(const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]){
+    rcP.set(new V3(o.position.x + dx, o.position.y + 0.25, o.position.z + dz), new V3(0, -1, 0)); rcP.far = 0.4;
+    if(rcP.intersectObjects(platformMeshes, false).some(h => Math.abs(h.point.y - o.position.y) < 0.06)) return true;   // also when hidden
+  }
+  return false;
+}
+function syncPlatItems(){
+  if(!platItemsReady) return;                                  // called at start-up before the set-up exists
+  for(const o of build.items){
+    if(onPlatform(o)){ o.userData.naPlataforma = true; o.visible = platformOn && !(o.userData.fixo && !fixosOn); }
+    else if(o.userData.naPlataforma){ o.userData.naPlataforma = false; }
+  }
+  for(const o of build.items) if(o.userData.sobre) o.visible = o.userData.sobre.visible;   // bells with their table
+  if(build.sel && !build.sel.visible) select(null);
+  renderer.shadowMap.needsUpdate = true;
+}
 function setChairs(on){ chairsOn = on; chairMeshes.forEach(m => m.visible = on); paintEye(eyeChairs, on); }
 eye.onclick = () => setPlatform(!platformOn);
 eyeChairs.onclick = () => setChairs(!chairsOn);
@@ -1344,7 +1364,7 @@ async function endDrag(){
 renderer.domElement.addEventListener('pointerdown', ev => {           // capture: runs before OrbitControls
   if(!build.active || ev.button !== 0) return;
   ndcB.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
-  const pickable = build.items.filter(o => !o.userData.fixo);
+  const pickable = build.items.filter(o => !o.userData.fixo && o.visible);   // hidden items (with the platform) are not grabbed
   let h = rcB.intersectObjects(pickable, true)[0];
   if(!h){                                       // open pieces (table, drum kit): a click inside the item's volume grabs it too
     let best = null, bd = 1e9; const pt = new V3();
@@ -1493,6 +1513,7 @@ function syncKit(){
     const kit = o.userData.kit; if(!kit || !kit.length) continue;
     let lab = kitLabels.get(o);
     if(!lab){ const el = document.createElement('div'); el.className = 'kitBadges'; lab = new CSS2DObject(el); kitGroup.add(lab); kitLabels.set(o, lab); }
+    lab.visible = o.visible;
     const sig = kit.join(); if(lab.userData.sig !== sig){ lab.userData.sig = sig; lab.element.innerHTML = kitGroups(kit).map(([key, n]) => { const k = kitOf(key); return `<span><i>${n > 1 ? n + 'X' : '&nbsp;'}</i><img src="${k.url}" alt="${k.nome}" title="${n > 1 ? n + ' × ' : ''}${k.nome}"></span>`; }).join(''); }
     lab.position.set(o.position.x, o.position.y + o.userData.size.h + 0.2, o.position.z); lab.visible = o.visible;
   }
@@ -1544,6 +1565,7 @@ try {
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
   saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); });
 } catch(e){}
+platItemsReady = true; syncPlatItems();                         // items saved on the platform stay hidden while it is hidden
 /* ---------- "Medidas palco": stage size + each instrument's size + free space around it ----------
    Stage: the SKP dimensions of the elliptical stage ("28,00 m" wide, "10,50 m" deep).
    Instrument: its L x P, and the free distance from each side of its footprint (left / right along the stage
