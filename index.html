@@ -583,12 +583,13 @@ Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:
   screenImg.position.set((scr.min.x + scr.max.x) / 2, (scr.min.y + scr.max.y) / 2, scr.min.z - 0.03);
   scene.add(screenImg); window.TELAO = screenImg;
   /* side screens (pedido do usuário, 12/12/2026): same size as the centre one (SKP screen 7 x 4 m, 5 cm, base at the same
-     height), one on each wooden side wall of the stage, following the wall. The wall is a staggered (zig-zag) curve: the
-     chord of each wall at 8 m height (rays from the stage axis, 25-85 deg) gives the angle; the screen sits 6 cm in front of
-     the nearest wall point, measured on the model (left: centre -12,930 / -11,526; right: 11,548 / -11,118). */
+     height), one on each wooden side wall of the stage, centred on the zig-zag part of the wall marked by the user (from the
+     front end of the wall to the last step before the flat panel next to the centre; left -18,53/-16,96 to -10,72/-7,33,
+     right 17,29/-16,96 to 9,48/-7,33, read on the model at 8 m). Angle = that chord; the screen sits 6 cm in front of the
+     nearest wall point (rays on the model). */
   const sw = scr.max.x - scr.min.x, sh = scr.max.y - scr.min.y, sy = (scr.min.y + scr.max.y) / 2;
   const caseMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.6, clippingPlanes: [cut] });
-  window.TELOES_LATERAIS = [[-12.930, -11.526, 2.4791], [11.548, -11.118, -2.4791]].map(([x, z, ry]) => {
+  window.TELOES_LATERAIS = [[-14.358, -12.361, 2.2522], [13.118, -12.361, -2.2522]].map(([x, z, ry]) => {
     const g = new THREE.Group(); g.position.set(x, sy, z); g.rotation.y = ry;
     const box = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, 0.05), caseMat); box.position.z = -0.025; box.castShadow = box.receiveShadow = true;
     const img = new THREE.Mesh(new THREE.PlaneGeometry(sw, h), screenImg.material); img.position.z = 0.005;
