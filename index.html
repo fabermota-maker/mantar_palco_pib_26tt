@@ -201,7 +201,7 @@
   <div id="sel">
     <small>Selecionado</small>
     <div id="selName" class="bhint">Nenhum item selecionado</div>
-    <div id="selKit" title="Kit music deste item · clique num ícone para tirar"></div>
+    <div id="selKit" title="Conjunto deste item · clique num ícone para tirar"></div>
     <div class="row">
       <button class="b" id="rotL" type="button" disabled>⟲ 15°</button>
       <button class="b" id="rotR" type="button" disabled>⟳ 15°</button>
@@ -923,6 +923,18 @@ const templates = {};
 async function template(entry){             // loaded once per library entry, base centred at the origin, real size
   if(templates[entry.id]) return templates[entry.id];
   let g;
+  if(entry.sprite){                                     // flat 2D figure (regente): a picture on a plane, real height, turns to the camera
+    const m = entry.medidas, svg = await (await fetch(entry.sprite)).text();        // drawn sharp at 2x on a canvas (any server, any MIME type)
+    const img = new Image(); img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); await img.decode();
+    const cv = document.createElement('canvas'); cv.width = img.naturalWidth * 2; cv.height = img.naturalHeight * 2; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, clippingPlanes: [cut] });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(m.largura, m.altura).translate(0, m.altura / 2, 0), mat);
+    pl.castShadow = true; pl.receiveShadow = false; pl.userData.billboard = true;
+    pl.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
+    const holder = new THREE.Group(); holder.add(pl);
+    return (templates[entry.id] = { holder, size: { w: m.largura, h: m.altura, d: m.profundidade } });
+  }
   if(entry.arquivo){
     g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(entry.arquivo)).scene;
     if(isFilm(entry)) g.traverse(o => {                // film equipment: light metal parts in dark grey
@@ -1056,11 +1068,11 @@ function drawThumbs(now, dt){
   thumbPivot.clear();
 }
 // library card: categories in a fixed order; each new item is filed under its category
-const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Equip. fixos', 'Equip. Vídeo fixos'];
+const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Direção', 'Equip. fixos', 'Equip. Vídeo fixos'];
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
-const CARDS = ['Instrumentos', 'Equip. Vídeo', 'Equip. Som', 'Kit music.'].sort(abc);
+const CARDS = [...['Instrumentos', 'Equip. Vídeo', 'Equip. Som'].sort(abc), 'Conjunto'];
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
@@ -1205,6 +1217,7 @@ async function startNew(entry, ev){
   controls.enabled = false;
   if(needsSupport(entry)){ const te = build.lib.find(e => e.id === entry.precisaApoio); if(te) await template(te); }
   const obj = await addItem(entry, 0, -50, 0); obj.visible = false;
+  const dk = defaultKit(entry, obj); if(dk.length) obj.userData.kit = dk;          // its default set (Conjunto) comes with it
   if(!build.drag || !build.drag.pending){ scene.remove(obj); build.items = build.items.filter(i => i !== obj); return; }   // released before it loaded
   build.drag.obj = obj; build.drag.pending = false; select(obj); moveDrag(build.drag.x, build.drag.y);
 }
@@ -1290,6 +1303,14 @@ function bellDrag(dr, cx, cy, ent){
   if(rcB.ray.intersectPlane(FLOOR_PLANE, planeHit)){ dr.obj.position.set(planeHit.x, STAGE_FLOOR_Y, planeHit.z); dr.obj.visible = true; }
   dr.ok = false; showOutline(dr.obj, false);
 }
+async function addRetornos(o){                          // regente: one floor monitor each side of him, turned to him
+  const R = libOf(o).retornos, e = build.lib.find(l => l.id === R.id); if(!e) return;
+  const a = o.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+  for(const sg of [-1, 1]){
+    const lx = sg * R.lado, lz = R.frente || 0, x = o.position.x + lx * c + lz * sn, z = o.position.z - lx * sn + lz * c;
+    await addItem(e, x, o.position.y, z, Math.atan2(o.position.x - x, o.position.z - z) - THREE.MathUtils.degToRad(e.frente || 0));
+  }
+}
 async function endDrag(){
   const dr = build.drag; if(!dr) return; build.drag = null; controls.enabled = build.active; tableGhost.visible = false;
   ghost.classList.remove('on'); document.documentElement.classList.remove('dragging-item');
@@ -1305,6 +1326,7 @@ async function endDrag(){
   } else if(dr.autoTable){                                               // bell dropped on the floor: create its table under it
     const a = dr.autoTable, t = await addItem(a.entry, a.x, a.y, a.z, a.rot); attach(dr.obj, t);
   } else if(dr.support){ attach(dr.obj, dr.support); }
+  if(dr.ok && dr.isNew && libOf(dr.obj).retornos) await addRetornos(dr.obj);
   showOutline(dr.obj, true); save();
 }
 renderer.domElement.addEventListener('pointerdown', ev => {           // capture: runs before OrbitControls
@@ -1359,7 +1381,7 @@ document.getElementById('buildBtn').onclick = () => build.active ? exitBuild() :
 document.getElementById('exitBuild').onclick = exitBuild;
 /* ---------- "Kit music.": round icons (legend of the user) dragged onto an instrument; each item keeps its own set
    (userData.kit, saved with the set-up). Shown as badges over the item while building and next to it in the PDF. ---------- */
-const KIT_CARD = 'Kit music.';
+const KIT_CARD = 'Conjunto';
 const ks = (w = 3.2) => `fill="none" stroke="#111" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`, KS = ks();
 const KIT = [
   ['dr', 'Dirigente - DR', `<circle cx="32" cy="18" r="6" fill="#111"/><path d="M21 48V34q0-7 11-7t11 7v14z" fill="#111"/><path d="M23 31l-8-8M41 31l8-9" ${ks(4)}/><path d="M49 22l6-9" ${ks(2)}/>`],
@@ -1372,10 +1394,29 @@ const KIT = [
   ['p2', 'Conector P2', `<path d="M11 32h7" ${KS}/><rect x="18" y="28" width="9" height="8" rx="1.5" ${KS}/><rect x="27" y="25" width="25" height="14" rx="4" ${KS}/><text x="39.5" y="35" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="7.5" fill="#111">P2</text>`],
   ['ret_chao', 'Retorno de Chão', `<g transform="translate(10.5 20.5) scale(0.037)"><path d="M30 440L330 25Q348 0 380 0H1010Q1050 0 1060 45L1160 590Q1165 677 1100 677H100Q60 677 45 640L5 530Q-8 480 30 440Z" fill="#111"/><path d="M75 468L373 60H978L673 468Z" fill="#fff"/><path d="M1015 135L1095 590Q1097 610 1075 610H755L720 520Z" fill="#fff"/><ellipse cx="933" cy="465" rx="72" ry="77" fill="#111"/></g>`],   // traced from the user's drawing
   ['in_ear', 'Retorno In Ear', `<rect x="19" y="15" width="9" height="13" rx="4" ${KS}/><rect x="36" y="15" width="9" height="13" rx="4" ${KS}/><path d="M23.5 28v8q0 13 8.5 13t8.5-13v-8" ${KS}/>`],
+  ['click', 'Click', `<text x="32" y="37" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12.5" fill="#111">(click)</text>`],
   ['mic', 'Mic. s/ pedestal', `<circle cx="40" cy="23" r="8" fill="#111"/><path d="M34 30L19 49" ${ks(6)}/>`],
 ].map(([key, nome, g]) => ({ key, nome, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.5" fill="#fff" stroke="#111" stroke-width="3"/>${g}</svg>` }));
 KIT.forEach(k => k.url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(k.svg));
 const kitOf = key => KIT.find(k => k.key === key);
+// "P2 (Click)" of the tables = the (click) icon; "P2" alone = the P2 connector; "Mic. sem pedestal" = mic, "com pedestal" = mic_ped
+const IE = ['in_ear', 'tomada'], DI = n => Array(n).fill('di');
+const CONJ = {
+  VL: [[...IE, ...DI(1)], [...IE, ...DI(1), 'p2', 'talkback']],                                              // VL-01, VL-02
+  GT: [[...IE, ...DI(2)], [...IE, ...DI(1), 'p2', 'talkback'], [...IE, ...DI(1)]],                           // GT-01 (2 D.I. L/R), GT-02, GT-03
+  BX: [[...IE, ...DI(1)], [...IE, ...DI(1), 'p2', 'talkback'], [...IE, ...DI(1), 'p2']],                     // BX-01..03
+  TC: [[...IE, ...DI(2)], [...IE, ...DI(2), 'talkback'], [...IE, ...DI(2), 'click', 'talkback'],             // TC-01..03
+       [...IE, ...DI(4), 'click', 'talkback', 'vs'], [...IE, ...DI(6), 'talkback', 'vs'], [...IE, ...DI(4), 'click', 'talkback']],   // TC-04..06
+  PN: [['in_ear', 'mic']],                                                                                   // PN-02 piano acústico (the grand piano)
+  RG: [['in_ear', 'talkback']],                                                                              // RG-01 regente
+};
+const CONJ_OF = { violao: 'VL', 'violao-suporte': 'VL', guitarra: 'GT', 'guitarra-eletrica-suporte': 'GT', 'baixo-eletrico-suporte': 'BX', contrabaixo: 'BX',
+  teclado: 'TC', 'piano-de-cauda': 'PN', regente: 'RG' };
+function defaultKit(entry, self){                        // the set for a new instrument of this kind, by how many are already on the stage
+  const k = CONJ_OF[entry.id]; if(!k) return [];
+  const n = build.items.filter(o => o !== self && !o.userData.fixo && CONJ_OF[o.userData.libId] === k).length, sets = CONJ[k];
+  return [...sets[Math.min(n, sets.length - 1)]];
+}
 function renderKit(el){                                  // the "Kit music." card: the icons, to drag onto an instrument
   el.innerHTML = '<div class="bhint">Arraste um ícone até um instrumento no palco. Para tirar, selecione o instrumento e clique no ícone em "Selecionado".</div><div class="kitGrid"></div>';
   const grid = el.querySelector('.kitGrid');
@@ -1737,7 +1778,7 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
       let lines = 1, xx = M + 19; for(const k of keys){ const w = IC + 1.5 + doc.getTextWidth(k.nome) + 6; if(xx + w > M + IW){ lines++; xx = M + 19; } xx += w; }
       if(ty + lines * RH > PH - 6){ doc.addPage(); head(); ty = 24; }
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text('Kit music:', M, ty + IC / 2, { baseline: 'middle' });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text('Conjunto:', M, ty + IC / 2, { baseline: 'middle' });
       let x = M + 19, y = ty;
       for(const k of keys){
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
@@ -2146,6 +2187,8 @@ function frame(now){
   const wantPR = now - stillSince > 250 ? PR_STILL : PR_MOVING;
   if(wantPR !== renderer.getPixelRatio()){ renderer.setPixelRatio(wantPR); composer.setPixelRatio(wantPR); }
   if(AO.on){ aoQuality(wantPR === PR_STILL); composer.render(dt); } else renderer.render(scene, camera);
+  for(const o of build.items) if(o.visible) for(const c of o.children) if(c.userData.billboard)        // 2D figures face the camera
+    c.rotation.y = Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z) - o.rotation.y;
   syncKit(); labelRenderer.render(scene, camera);
   if(!frame.manual) requestAnimationFrame(frame);
 }

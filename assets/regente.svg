@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 875" width="300" height="875">
+  <!-- 2D figure of the conductor (regente), seen from the back, arms raised, baton in the right hand -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- baton -->
+    <path d="M268 152L236 52" stroke="#e8e2d6" stroke-width="5" fill="none"/>
+    <!-- arms (jacket sleeves) -->
+    <path d="M96 196L52 270L40 178" stroke="#2f3136" stroke-width="40" fill="none"/>
+    <path d="M204 196L250 262L268 160" stroke="#2f3136" stroke-width="40" fill="none"/>
+    <!-- hands -->
+    <circle cx="40" cy="164" r="17" fill="#c99a7a"/>
+    <circle cx="268" cy="148" r="17" fill="#c99a7a"/>
+    <!-- trousers -->
+    <path d="M88 462H212L206 838H160L150 566L140 838H94Z" fill="#26272b"/>
+    <!-- shoes -->
+    <ellipse cx="117" cy="846" rx="30" ry="14" fill="#141414"/>
+    <ellipse cx="183" cy="846" rx="30" ry="14" fill="#141414"/>
+    <!-- jacket -->
+    <path d="M84 182Q150 156 216 182L230 300L224 478Q150 492 76 478L70 300Z" fill="#2f3136"/>
+    <path d="M150 168V486" stroke="#26272b" stroke-width="4" fill="none"/>
+    <!-- neck and head (back of the head: hair) -->
+    <rect x="134" y="132" width="32" height="40" rx="10" fill="#c99a7a"/>
+    <ellipse cx="150" cy="96" rx="40" ry="48" fill="#2b221d"/>
+    <ellipse cx="110" cy="100" rx="7" ry="12" fill="#c99a7a"/>
+    <ellipse cx="190" cy="100" rx="7" ry="12" fill="#c99a7a"/>
+  </g>
+</svg>

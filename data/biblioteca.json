@@ -671,5 +671,24 @@
     },
     "frente": 0,
     "observacao": "Violão (1,04 m, medida do arquivo) apoiado no suporte da guitarra elétrica, com a mesma inclinação dela (13°). O tubo de cima do suporte foi esticado (telescópico) para o garfo segurar o braço do violão."
+  },
+  {
+    "id": "regente",
+    "nome": "Regente (2D)",
+    "categoria": "Direção",
+    "sprite": "assets/regente.svg",
+    "origem": "Figura 2D desenhada para a LP (regente de costas, braços levantados)",
+    "medidas": {
+      "largura": 0.6,
+      "profundidade": 0.35,
+      "altura": 1.75
+    },
+    "frente": 0,
+    "retornos": {
+      "id": "monitor-jbl-jrx200",
+      "lado": 0.85,
+      "frente": 0
+    },
+    "observacao": "Ao ser colocado no palco entram junto 2 caixas de retorno de chão (JBL JRX 200), uma de cada lado, viradas para ele. Altura 1,75 m de referência."
   }
 ]
