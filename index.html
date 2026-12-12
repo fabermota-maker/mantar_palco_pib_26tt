@@ -846,10 +846,22 @@ const walkMeshes = [];
 model.traverse(o => { if(o.isMesh && WALK.includes(o.material.name) && new THREE.Box3().setFromObject(o).intersectsBox(STAGE_REGION)) walkMeshes.push(o); });
 const rcB = new THREE.Raycaster(), ndcB = new V2(), DOWN = new V3(0, -1, 0);
 const flat = h => { if(!h.face) return false; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); return Math.abs(n.y) > 0.9; };
-function surfaceAt(x, z, fromY = 9){       // highest walkable horizontal surface under (x, z), or null
+function hitY(x, z, fromY){
   rcB.set(new V3(x, fromY, z), DOWN); rcB.far = 12;
   const h = rcB.intersectObjects(walkMeshes.filter(m => m.visible), false).find(h => flat(h) && STAGE_REGION.containsPoint(h.point));
   return h ? h.point.y : null;
+}
+const PLAT_BOX = platformMeshes.reduce((b, m) => b.union(new THREE.Box3().setFromObject(m)), new THREE.Box3());
+function surfaceAt(x, z, fromY = 9){       // highest walkable horizontal surface under (x, z), or null
+  const y = hitY(x, z, fromY);
+  if(y === null || !platformOn || x < PLAT_BOX.min.x || x > PLAT_BOX.max.x || z < PLAT_BOX.min.z || z > PLAT_BOX.max.z) return y;
+  // the platform is made of modules with ~5 cm seams: a ray down a seam reads the floor below. Platform above on both
+  // sides (left/right or front/back) = a seam: the lower of the two modules is the surface there
+  for(const [dx, dz] of [[0.07, 0], [0, 0.07]]){
+    const a = hitY(x + dx, z + dz, fromY), b = hitY(x - dx, z - dz, fromY);
+    if(a !== null && b !== null && a > y + 0.2 && b > y + 0.2) return Math.min(a, b);
+  }
+  return y;
 }
 function pointerOnStage(cx, cy){            // stage point under the mouse
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera); rcB.far = 200;
@@ -1811,6 +1823,7 @@ function tierAt(x, z){                            // same as surfaceAt, on a sma
   if(!tierMesh){
     const out = [], v = [new V3(), new V3(), new V3()], e1 = new V3(), e2 = new V3(), n = new V3();
     for(const m of walkMeshes){
+      if(platformMeshes.includes(m)) continue;
       const g = m.geometry, p = g.attributes.position, idx = g.index, cnt = idx ? idx.count : p.count; m.updateMatrixWorld();
       for(let i = 0; i < cnt; i += 3){
         for(let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k).applyMatrix4(m.matrixWorld);
@@ -1835,7 +1848,7 @@ function wallGeo(){
   if(wallMesh) return wallMesh;
   const CELL = 1.5, cells = {}, v = new V3(), skip = o => { for(let p = o; p; p = p.parent) if(!p.visible) return true; return false; };
   model.traverse(m => {
-    if(!m.isMesh || skip(m) || /^_000_Plataforma|^PERSON/.test(m.name)) return;
+    if(!m.isMesh || skip(m) || platformMeshes.includes(m) || /^_000_Plataforma|^PERSON/.test(m.name)) return;
     const mn = (Array.isArray(m.material) ? m.material : [m.material]).map(x => x && x.name || '').join(' ');
     if(/glass|vidro/i.test(mn) || mn.includes(SCREEN)) return;
     m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
@@ -1956,7 +1969,7 @@ async function loadStairBoxes(H){                 // footprints of the half-step
   for(let deg = 36; deg <= 54; deg += 0.75){
     await new Promise(r => setTimeout(r, 0));
     for(const sg of [-1, 1]){ const a = THREE.MathUtils.degToRad(sg * deg), dx = Math.sin(a), dz = Math.cos(a);
-      for(let t = 8; t < 21; t += 0.1){ const x = TIER_C.x + dx * t, z = TIER_C.y + dz * t, y = surfaceAt(x, z);
+      for(let t = 8; t < 21; t += 0.1){ const x = TIER_C.x + dx * t, z = TIER_C.y + dz * t, y = tierAt(x, z);   // the stage itself (platform ignored)
         if(y === null || y < H[0] + 0.05 || y > H[H.length - 1] - 0.05 || H.some(h => Math.abs(h - y) < 0.03)) continue;
         const k = y.toFixed(2) + (sg > 0 ? '+' : '-'); (pts[k] || (pts[k] = [])).push([x, z]); } }
   }
@@ -1986,6 +1999,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
     if(s < 0 || s > L.len[L.len.length - 1]) return null;
     const q = pointAt(L, s), rot = Math.atan2(-q.n.x, -q.n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
     const y = tierAt(q.p.x, q.p.y); if(y === null || Math.abs(y - H[L.level]) > 0.03) return null;
+    if(platformOn){ const sy = surfaceAt(q.p.x, q.p.y); if(sy !== null && sy > y + 0.1) return null; }     // under the platform: no chair
     const proxy = { userData: { size: { w: size.w + 0.02, d: size.d, h: size.h } }, rotation: { y: rot }, position: new V3(q.p.x, y, q.p.y) };
     const c = Math.cos(rot), sn = Math.sin(rot);
     for(const [u0, v0] of [[-size.w/2,-size.d/2],[size.w/2,-size.d/2],[size.w/2,size.d/2],[-size.w/2,size.d/2]]){
@@ -2071,7 +2085,7 @@ function choirRows(groups){                       // the slots row by row (front
 const choirCount = () => build.items.filter(o => isChoir(libOf(o))).length;
 const coroBox = document.getElementById('coroBox'), coroN = document.getElementById('coroN'), coroHint = document.getElementById('coroHint');
 let coroEntry = null, coroCap = 0, coroCache = null;
-const coroKey = entry => entry.id + JSON.stringify(build.items.filter(o => !isChoir(libOf(o))).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
+const coroKey = entry => entry.id + platformOn + JSON.stringify(build.items.filter(o => !isChoir(libOf(o))).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
 async function openCoro(entry, it){
   coroEntry = entry; const r = it.getBoundingClientRect(), card = buildCard.getBoundingClientRect();
   coroBox.style.left = (card.right + 50) + 'px'; coroBox.style.top = Math.max(16, Math.min(innerHeight - 300, r.top - 10)) + 'px';
@@ -2107,7 +2121,7 @@ document.getElementById('coroClear').onclick = () => {     // remove every choir
   coroHint.textContent = 'Todas as cadeiras do coral foram retiradas do palco.';
 };
 addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
-window.BUILD = { build, topShot, gerarPdf, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
+window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
 
 const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
 let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;
