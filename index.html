@@ -156,6 +156,13 @@
   #coroBox button{font:500 12px 'Inter Tight',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:var(--ink);color:#fff;cursor:pointer}
   #coroBox button.alt{background:transparent;color:var(--ink);border:1px solid #0003}
   #coroBox button:disabled{opacity:.5;cursor:wait}
+  #coroBox{max-height:calc(100vh - 32px);overflow:auto}
+  #coroBox .grp{display:flex;flex-direction:column;gap:7px;border-top:1px solid #0002;padding-top:11px;margin-top:2px}
+  #coroBox .grp small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  #coroBox .seg{display:flex;border:1px solid #0003;border-radius:999px;overflow:hidden}
+  #coroBox .seg button{flex:1;border-radius:0;background:transparent;color:var(--ink);padding:6px 2px}
+  #coroBox .seg button+button{border-left:1px solid #0002}
+  #coroBox .seg button.on{background:var(--ink);color:#fff}
   @media (max-width:800px){ #build{left:10px;right:10px;width:auto;top:auto;bottom:70px;max-height:45vh} }
   #loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);transition:opacity .9s ease}
   #loader.hide{opacity:0;pointer-events:none}
@@ -218,8 +225,18 @@
   <label>Quantidade de pessoas no coral<input type="number" id="coroN" min="0" step="1" inputmode="numeric"></label>
   <div class="bhint" id="coroHint">Calculando o espaço nos degraus…</div>
   <div class="chk"><input type="checkbox" id="coroApoio" checked><span>+ 20 cadeiras de apoio (degraus do lado direito, depois da escada)</span></div>
-  <div class="row"><button type="button" id="coroApply">Aplicar</button><button type="button" class="alt" id="coroClear" title="Tira do palco todas as cadeiras do coral">Limpar</button></div>
+  <div class="row"><button type="button" id="coroApply">Aplicar</button><button type="button" class="alt" id="coroClear" title="Tira do palco as cadeiras do coral (os grupos ficam)">Limpar</button></div>
   <div class="bhint">As cadeiras entram primeiro no setor central (1º), depois nos 2º e por fim nos 3º, deixando um corredor entre os setores. Depois é só arrastar cada uma para onde quiser (degraus ou palco).</div>
+  <div class="grp">
+    <h4>Grupo coral</h4>
+    <label>Cadeiras no grupo<input type="number" id="grpN" min="1" max="240" step="1" value="12" inputmode="numeric"></label>
+    <small>Posição (vista da plateia)</small>
+    <div class="seg" id="grpPos"><button type="button" data-v="esq">Esq.</button><button type="button" data-v="centro" class="on">Centro</button><button type="button" data-v="dir">Dir.</button></div>
+    <small>Área</small>
+    <div class="seg" id="grpArea"><button type="button" data-v="palco" class="on">Palco</button><button type="button" data-v="plataforma">Plataforma</button><button type="button" data-v="degrau">Degrau</button></div>
+    <div class="row"><button type="button" id="grpApply">Gerar grupo</button><button type="button" class="alt" id="grpClear" title="Tira do palco todas as cadeiras dos grupos">Limpar grupos</button></div>
+    <div class="bhint" id="grpHint">O grupo entra em fileiras, do meio da área para as pontas, sem cobrir outros itens. No PDF ele aparece contornado, com a quantidade dentro.</div>
+  </div>
 </div>
 <div id="dragGhost"><img alt=""><b></b></div>
 <div id="buildTabs" role="tablist" aria-label="Cards da biblioteca"></div>
@@ -1168,7 +1185,7 @@ const undo = { stack: [], last: null, t: 0, busy: false };
 function save(){
   if(undo.busy) return;
   const mine = build.items.filter(o => !o.userData.fixo);
-  const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}) })));
+  const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}), ...(o.userData.grupo ? { g: o.userData.grupo } : {}) })));
   if(undo.last !== null && json !== undo.last){
     const now = performance.now();
     if(now - undo.t > 400){ undo.stack.push(undo.last); if(undo.stack.length > 3) undo.stack.shift(); }
@@ -1179,7 +1196,7 @@ function save(){
 async function loadMontagem(saved){                     // puts the saved items on the stage (the fixed equipment stays)
   const restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
-  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); });
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); if(s.g && restored[i]) restored[i].userData.grupo = s.g; });
 }
 async function undoLast(){
   if(undo.busy || build.drag || !undo.stack.length) return;
@@ -1246,6 +1263,7 @@ let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
 const isChoir = e => !!(e && e.coral);
+const autoChoir = o => isChoir(libOf(o)) && !o.userData.grupo;   // the choir rows of the window; a 'Grupo coral' chair is not one
 const dimText = m => m ? `L ${fmtM(m.largura)} · A ${fmtM(m.altura)} · P ${fmtM(m.profundidade)} m` : '';   // Largura · Altura · Profundidade
 function renderLib(){
   const el = document.getElementById('lib'); el.innerHTML = ''; thumbs.clear();
@@ -1919,6 +1937,28 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.setFont('helvetica', 'bold'); doc.setFontSize(i + 1 > 9 ? 5.5 : 6.5); doc.setTextColor(255);
       doc.text(String(i + 1), px, py - 3.2, { align: 'center', baseline: 'middle' });
     });
+    // "Grupo coral": a line around each group (convex outline of its chairs, 15 cm out) with its number of chairs inside
+    const toImg = (x, z) => [M + IW / 2 + (SHOT_CX - x) / (2 * SHOT_HALF_W) * IW, iy + IH / 2 - (z - SHOT_CZ) / (2 * HH) * IH];
+    const grpOf = new Map();
+    for(const o of build.items) if(o.parent && o.visible && o.userData.grupo) (grpOf.get(o.userData.grupo) || grpOf.set(o.userData.grupo, []).get(o.userData.grupo)).push(o);
+    for(const list of grpOf.values()){
+      const pts = [], m = 0.15;
+      for(const o of list){ const { w, d } = o.userData.size, a = o.rotation.y, c = Math.cos(a), sn = Math.sin(a);
+        for(const [u, v] of [[-w/2-m,-d/2-m],[w/2+m,-d/2-m],[w/2+m,d/2+m],[-w/2-m,d/2+m]]) pts.push(toImg(o.position.x + u*c + v*sn, o.position.z - u*sn + v*c)); }
+      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);                       // convex hull (monotone chain)
+      const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+      for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for(const p of [...pts].reverse()){ while(up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      const hull = lo.slice(0, -1).concat(up.slice(0, -1));
+      doc.setDrawColor(226, 84, 31); doc.setLineWidth(0.45);
+      doc.lines(hull.slice(1).map((p, i) => [p[0] - hull[i][0], p[1] - hull[i][1]]), hull[0][0], hull[0][1], [1, 1], 'S', true);
+      const cx = list.reduce((s, o) => s + toImg(o.position.x, o.position.z)[0], 0) / list.length;
+      const cy = list.reduce((s, o) => s + toImg(o.position.x, o.position.z)[1], 0) / list.length;
+      const txt = `${list.length} ${list.length === 1 ? 'cadeira' : 'cadeiras'}`;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); const tw = doc.getTextWidth(txt) + 3;
+      doc.setFillColor(255); doc.setLineWidth(0.3); doc.roundedRect(cx - tw / 2, cy - 2.2, tw, 4.4, 1.2, 1.2, 'FD');
+      doc.setTextColor(226, 84, 31); doc.text(txt, cx, cy, { align: 'center', baseline: 'middle' });
+    }
     // Kit music: counted for the legend; the icons are drawn only on the instrument cards (not on the plan)
     const kitCount = new Map();
     for(const o of build.items) if(o.parent && o.visible && o.userData.kit) o.userData.kit.filter(kitOf).forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));
@@ -2192,8 +2232,8 @@ async function choirSlots(entry){                 // every valid chair spot, sec
     return { p: L.line[i - 1].p.clone().lerp(L.line[i].p, f), n: L.line[i - 1].n.clone().lerp(L.line[i].n, f).normalize() }; };
   const arcAtAngle = (L, deg) => { for(let i = 1; i < L.line.length; i++){ const a0 = angOf(L.line[i - 1].p), a1 = angOf(L.line[i].p);
     if((a0 - deg) * (a1 - deg) <= 0) return L.len[i - 1] + (L.len[i] - L.len[i - 1]) * ((deg - a0) / ((a1 - a0) || 1)); } return null; };
-  const others = build.items.filter(o => !isChoir(libOf(o))).map(o => ({ b: footprintBox(o), y: o.position.y }));
-  const taken = [], others2 = build.items.filter(o => !isChoir(libOf(o))).map(obb);
+  const others = build.items.filter(o => !autoChoir(o)).map(o => ({ b: footprintBox(o), y: o.position.y }));
+  const taken = [], others2 = build.items.filter(o => !autoChoir(o)).map(obb);
   const fit = (L, s, part) => {                   // a chair at arc position s of the row, if it fits entirely inside the sector part
     if(s < 0 || s > L.len[L.len.length - 1]) return null;
     const q = pointAt(L, s), rot = Math.atan2(-q.n.x, -q.n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
@@ -2284,23 +2324,25 @@ function choirRows(groups){                       // the slots row by row (front
 const choirCount = () => build.items.filter(o => isChoir(libOf(o))).length;
 const coroBox = document.getElementById('coroBox'), coroN = document.getElementById('coroN'), coroHint = document.getElementById('coroHint');
 let coroEntry = null, coroCap = 0, coroCache = null;
-const coroKey = entry => entry.id + platformOn + JSON.stringify(build.items.filter(o => !isChoir(libOf(o))).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
+const coroKey = entry => entry.id + platformOn + JSON.stringify(build.items.filter(o => !autoChoir(o)).map(o => [o.position.x, o.position.z, o.rotation.y]));   // slots depend only on the other items
 async function openCoro(entry, it){
   coroEntry = entry; const r = it.getBoundingClientRect(), card = buildCard.getBoundingClientRect();
   coroBox.style.left = (card.right + 50) + 'px'; coroBox.style.top = Math.max(16, Math.min(innerHeight - 300, r.top - 10)) + 'px';
-  const now = build.items.filter(o => isChoir(libOf(o))).length;
+  const now = build.items.filter(autoChoir).length;
   coroN.value = now || 20; coroBox.classList.add('open'); coroN.focus(); coroN.select();
+  coroBox.style.top = Math.max(16, Math.min(innerHeight - coroBox.offsetHeight - 16, r.top - 10)) + 'px';   // the whole window on screen
   coroHint.textContent = 'Calculando o espaço nos degraus…';
   await new Promise(r => setTimeout(r, 30));          // let the message show first
   const groups = await choirSlots(entry); coroCache = { key: coroKey(entry), groups }; const rows = choirRows(groups);
   coroCap = Math.min(CHOIR_MAX, rows.reduce((n, r) => n + r.length, 0)); coroN.max = coroCap;
   coroHint.textContent = `Por fileira, do meio para as pontas (limite ${CHOIR_MAX}): ` + rows.map((r, i) => `${i + 1}ª${i ? '' : ' (palco)'} ${r.length}${r.length < FILEIRAS[i] ? ` de ${FILEIRAS[i]}` : ''}`).join(' · ') + `. Cabem ${coroCap}.` + ((groups.find(g => g.apoio) || { rows: [[]] }).rows[0].length ? ` Apoio: ${groups.find(g => g.apoio).rows[0].length}.` : '') + (now ? ` No palco agora: ${now}.` : '');
+  coroBox.style.top = Math.max(16, Math.min(innerHeight - coroBox.offsetHeight - 16, parseFloat(coroBox.style.top))) + 'px';
 }
 async function applyCoro(n){
   const entry = coroEntry; if(!entry) return;
   n = Math.max(0, Math.min(CHOIR_MAX, Math.floor(n) || 0));
-  for(const o of build.items.filter(o => isChoir(libOf(o)))) scene.remove(o);
-  build.items = build.items.filter(o => !isChoir(libOf(o))); select(null);
+  for(const o of build.items.filter(autoChoir)) scene.remove(o);
+  build.items = build.items.filter(o => !autoChoir(o)); select(null);
   const groups = coroCache && coroCache.key === coroKey(entry) ? coroCache.groups : await choirSlots(entry);
   const rows = choirRows(groups); let left = n;
   for(const row of rows){ if(left <= 0) break; for(const s of row.slice(0, left)) await addItem(entry, s.x, s.y, s.z, s.rot); left -= Math.min(left, row.length); }
@@ -2315,9 +2357,118 @@ document.getElementById('coroApply').onclick = async ev => {
 };
 coroN.addEventListener('keydown', ev => { if(ev.key === 'Enter') document.getElementById('coroApply').click(); if(ev.key === 'Escape') coroBox.classList.remove('open'); });
 document.getElementById('coroClear').onclick = () => {     // remove every choir chair from the stage
-  for(const o of build.items.filter(o => isChoir(libOf(o)))) scene.remove(o);
-  build.items = build.items.filter(o => !isChoir(libOf(o))); select(null); save();
-  coroHint.textContent = 'Todas as cadeiras do coral foram retiradas do palco.';
+  for(const o of build.items.filter(autoChoir)) scene.remove(o);
+  build.items = build.items.filter(o => !autoChoir(o)); select(null); save();
+  coroHint.textContent = 'As cadeiras do coral foram retiradas do palco (os grupos ficaram).';
+};
+/* "Grupo coral": a block of choir chairs put at once on the stage floor, the platform or the steps, in the left / centre / right
+   part (seen from the audience: its left is scene +x). Rows of at most 10, from the middle of the part outwards, never on another
+   item. Each chair keeps its group number (userData.grupo, saved as "g"); the choir "Aplicar" / "Limpar" leave the groups alone.
+   Steps: the same valid spots as the choir rows (sectors: centre = 1º, sides = 2º + 3º). Stage floor: rows along the first step,
+   from it towards the audience (like the choir's stage row). Platform: its decks split in three along its width, front rows first. */
+const grp = { pos: 'centro', area: 'palco' }, grpN = document.getElementById('grpN'), grpHint = document.getElementById('grpHint');
+for(const [id, key] of [['grpPos', 'pos'], ['grpArea', 'area']]) document.getElementById(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+  grp[key] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+const grpInAngle = (a, pos) => pos === 'centro' ? Math.abs(a) < SECTOR_1_2 : pos === 'esq' ? a >= SECTOR_1_2 : a <= -SECTOR_1_2;
+const GRP_MID = { centro: 0, esq: (SECTOR_1_2 + SECTOR_END) / 2, dir: -(SECTOR_1_2 + SECTOR_END) / 2 };
+function deckAt(x, z){ rcP.set(new V3(x, 9, z), DOWN); rcP.far = 12; const h = rcP.intersectObjects(platDecks, false)[0]; return h ? h.point.y : null; }
+async function grupoSlots(entry, area, pos, n){
+  const t = await template(entry), size = t.size, pitch = size.w + CHAIR_GAP, per = Math.ceil(n / Math.ceil(n / 10)), taken = [], out = [];
+  const busy = build.items.filter(o => o.visible).map(o => ({ b: obb(o), y: o.position.y }));
+  const free = (x, y, z, r) => { const me = { x, z, r, w: size.w / 2, d: size.d / 2 };
+    return taken.some(q => obbHit(me, q)) || busy.some(q => Math.abs(q.y - y) < 1.2 && obbHit(me, q.b, 0.05)) ? null : me; };
+  const proxy = r => ({ userData: { size: { w: size.w + 0.02, d: size.d, h: size.h } }, rotation: { y: r } });
+  // a row of the group is one unbroken run of chairs (never split by an item in the way): the run nearest the middle of the part
+  // the next rows stay behind / in front of the first one: nearest the middle of the chairs already placed
+  const anchor = () => out.length ? { x: out.reduce((a, c) => a + c.x, 0) / out.length, z: out.reduce((a, c) => a + c.z, 0) / out.length } : null;
+  const takeRow = (cands, key0, along) => {
+    if(!cands.length) return; const an = anchor(), key = an ? c => Math.hypot(c.x - an.x, c.z - an.z) : key0; cands.sort((a, b) => along(a) - along(b));
+    const runs = [[cands[0]]]; for(let i = 1; i < cands.length; i++){ if(along(cands[i]) - along(cands[i - 1]) > pitch + 0.12) runs.push([]); runs[runs.length - 1].push(cands[i]); }
+    const need = Math.min(3, n - out.length), ok = runs.filter(r => r.length >= need); if(!ok.length) return;   // no lone chair ahead of the group
+    const best = ok.map(r => ({ r, k: Math.min(...r.map(key)) })).sort((a, b) => a.k - b.k)[0].r;
+    best.sort((a, b) => key(a) - key(b)); for(const c of best.slice(0, Math.min(per, n - out.length))){ out.push(c); taken.push(c.me); } };
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  if(area === 'degrau'){
+    const groups = coroCache && coroCache.key === coroKey(entry) ? coroCache.groups : await choirSlots(entry), by = new Map();
+    for(const g of groups) for(const r of g.rows) for(const s of r) if(s.li >= 0 && grpInAngle(angOf(s.p), pos)) (by.get(s.li) || by.set(s.li, []).get(s.li)).push(s);
+    for(const li of [...by.keys()].sort((a, b) => a - b)){
+      if(out.length >= n) break;
+      takeRow(by.get(li).map(s => ({ ...s, me: free(s.x, s.y, s.z, s.rot) })).filter(s => s.me), s => Math.abs(angOf(s.p) - GRP_MID[pos]),
+        s => THREE.MathUtils.degToRad(angOf(s.p)) * Math.hypot(s.p.x - TIER_C.x, s.p.y - TIER_C.y));
+    }
+    return out;
+  }
+  if(area === 'palco'){
+    const { H, edges } = await loadTiers();
+    for(let k = 0; k < 14 && out.length < n; k++){
+      await tick();
+      const line = offsetLine(edges[1], -(size.d / 2 + 0.08) - k * ROW_PITCH), A = [0];
+      for(let i = 1; i < line.length; i++) A.push(A[i - 1] + line[i].p.distanceTo(line[i - 1].p));
+      const end = A[A.length - 1];
+      const pointAt = s => { let i = 1; while(i < A.length - 1 && A[i] < s) i++; const f = (s - A[i - 1]) / ((A[i] - A[i - 1]) || 1);
+        return { p: line[i - 1].p.clone().lerp(line[i].p, f), n: line[i - 1].n.clone().lerp(line[i].n, f).normalize() }; };
+      let mid = null;
+      for(let i = 1; i < line.length && mid === null; i++){ const a0 = angOf(line[i - 1].p), a1 = angOf(line[i].p), an = anchor(), d = an ? angOf(new V2(an.x, an.z)) : GRP_MID[pos];
+        if((a0 - d) * (a1 - d) <= 0) mid = A[i - 1] + (A[i] - A[i - 1]) * ((d - a0) / ((a1 - a0) || 1)); }
+      if(mid === null) continue;
+      const fit = s => {                            // 'out' = past the chosen part; null = no room here
+        const q = pointAt(s), x = q.p.x, z = q.p.y; if(!grpInAngle(angOf(q.p), pos)) return 'out';
+        const r = Math.atan2(-q.n.x, -q.n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
+        const y = tierAt(x, z); if(y === null || Math.abs(y - H[0]) > 0.03) return null;
+        if(platformOn){ const sy = surfaceAt(x, z); if(sy !== null && sy > y + 0.1) return null; }     // under the platform: no chair
+        if(!footprintOK(proxy(r), x, z, y, tierAt)) return null;
+        const me = free(x, y, z, r); if(!me || !chairClear(x, y, z, r, size)) return null;
+        return { x, y, z, rot: r, me, s };
+      };
+      const cands = [];
+      for(const dir of [1, -1]){ let s = mid + dir * pitch / 2, got = 0;
+        while(s >= 0 && s <= end && got < per){ const c = fit(s); if(c === 'out') break; if(c){ cands.push(c); got++; s += dir * pitch; } else s += dir * 0.05; } }
+      takeRow(cands, c => Math.abs(c.s - mid), c => c.s);
+    }
+    return out;
+  }
+  // plataforma: it is shown, then filled front row first; the chairs face the audience (scene -z)
+  if(!platformOn) setPlatform(true);
+  onPlatform({ userData: {}, position: new V3(0, -99, 0) });                  // reads the decks (once)
+  const P = platArea, w3 = (P.max.x - P.min.x) / 3;
+  const x0 = pos === 'esq' ? P.max.x - w3 : pos === 'centro' ? P.min.x + w3 : P.min.x, x1 = x0 + w3, mid = (x0 + x1) / 2;
+  const r = Math.PI - THREE.MathUtils.degToRad(entry.frente || 0);
+  const fit = (x, z) => {
+    const yd = deckAt(x, z); if(yd === null || yd < 3.03) return null;
+    const y = surfaceAt(x, z); if(y === null || Math.abs(y - yd) > 0.06) return null;
+    if(!footprintOK(proxy(r), x, z, y)) return null;
+    const me = free(x, y, z, r); if(!me || !chairClear(x, y, z, r, size)) return null;
+    return { x, y, z, rot: r, me };
+  };
+  for(let z = P.min.z + size.d / 2 + 0.05, i = 0; z < P.max.z - size.d / 2 && out.length < n; i++){
+    if(i % 4 === 0) await tick();
+    const cands = [], an = anchor(), mx = an ? an.x : mid;
+    for(const dir of [1, -1]){ let x = mx + dir * pitch / 2, got = 0;
+      while(x - size.w / 2 >= x0 - 0.01 && x + size.w / 2 <= x1 + 0.01 && got < per){ const c = fit(x, z); if(c){ cands.push(c); got++; x += dir * pitch; } else x += dir * 0.1; } }
+    if(cands.length){ takeRow(cands, c => Math.abs(c.x - mx), c => c.x); z += ROW_PITCH; } else z += 0.1;
+  }
+  return out;
+}
+document.getElementById('grpApply').onclick = async ev => {
+  const btn = ev.currentTarget, entry = coroEntry; if(!entry || btn.disabled) return;
+  const n = Math.max(1, Math.min(CHOIR_MAX, parseInt(grpN.value, 10) || 0)); grpN.value = n;
+  btn.disabled = true; grpHint.textContent = 'Procurando lugar para o grupo…';
+  await new Promise(r => setTimeout(r, 30));
+  try{
+    const slots = await grupoSlots(entry, grp.area, grp.pos, n);
+    const lugar = { palco: 'no palco', plataforma: 'na plataforma', degrau: 'nos degraus' }[grp.area] + ' (' + { esq: 'esq.', centro: 'centro', dir: 'dir.' }[grp.pos] + ')';
+    if(!slots.length){ grpHint.textContent = `Não há espaço livre ${lugar}. Libere a área ou escolha outra.`; return; }
+    const id = Math.max(0, ...build.items.map(o => o.userData.grupo || 0)) + 1;
+    for(const s of slots){ const o = await addItem(entry, s.x, s.y, s.z, s.rot); o.userData.grupo = id; }
+    select(null); syncPlatItems(); save();
+    grpHint.textContent = `Grupo ${id}: ${slots.length} cadeiras ${lugar}.` + (slots.length < n ? ` Couberam ${slots.length} de ${n}.` : '');
+  } finally { btn.disabled = false; }
+};
+grpN.addEventListener('keydown', ev => { if(ev.key === 'Enter') document.getElementById('grpApply').click(); });
+document.getElementById('grpClear').onclick = () => {
+  const g = build.items.filter(o => o.userData.grupo); if(!g.length){ grpHint.textContent = 'Não há grupos no palco.'; return; }
+  for(const o of g) scene.remove(o); build.items = build.items.filter(o => !o.userData.grupo); select(null); save();
+  grpHint.textContent = 'Os grupos do coral foram retirados do palco.';
 };
 addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
 window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
